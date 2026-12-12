@@ -75,10 +75,10 @@ window.Robot = (() => {
 
     const st = {
       x: 0, y: 0, rot: 0, px: 50, py: L1 + L2 + PIE, dir: 1, escala: 0.8, libre: false,
-      andar: 0, fase: 0, inclin: 0, cabeza: 0, visor: 1, luz: "#7dff9a", opacidad: 1, temblor: 0, dy: 0,
+      andar: 0, fase: 0, inclin: 0, cabeza: 0, visor: 1, visorMix: 0, luz: "#7dff9a", opacidad: 1, temblor: 0, dy: 0,
       ov: { hA: 0, kA: 0, hB: 0, kB: 0, sA: 0, eA: 0, sB: 0, eB: 0 }, wP: 0, wB: 0,
     };
-    let xPrevio = null;
+    let xPrevio = null, mixPrevio = 0;
 
     function angulos() {
       const a = st.andar, p = st.fase, q = p + Math.PI;
@@ -127,6 +127,11 @@ window.Robot = (() => {
       }
       cabeza.setAttribute("transform", `translate(16,-196) rotate(${st.cabeza.toFixed(2)})`);
       visor.setAttribute("opacity", st.visor);
+      if (st.visorMix !== mixPrevio) {
+        mixPrevio = st.visorMix;
+        const m = st.visorMix, c = `rgb(${Math.round(255 + (125 - 255) * m)},${Math.round(194 + (255 - 194) * m)},${Math.round(102 + (154 - 102) * m)})`;
+        visor.setAttribute("fill", c); if (halo) halo.setAttribute("fill", c);
+      }
       if (halo) halo.setAttribute("opacity", 0.9 * st.visor);
       luz.setAttribute("fill", st.luz);
       raiz.style.opacity = st.opacidad;

@@ -136,6 +136,14 @@ window.Lab = (() => {
     lineaTexto = mk("text", { x: LINEA - 230, y: 1040, "font-family": "Stencil", "font-size": 40, fill: "#e8b923", opacity: 0, transform: `rotate(-6 ${LINEA - 150} 1030)` }, capas.linea);
     lineaTexto.textContent = "LÍMITE";
 
+    // medidor de «nota de aprendizaje» (zona de calibración)
+    capas.nota = mk("g", { opacity: 0 }, svg);
+    mk("rect", { x: MEDIDOR - 90, y: 236, width: 180, height: 250, rx: 8, fill: "#151a14", stroke: "#d4a017", "stroke-width": 5 }, capas.nota);
+    const tn = mk("text", { x: MEDIDOR, y: 274, "text-anchor": "middle", "font-family": "Stencil", "font-size": 26, fill: "#d4a017" }, capas.nota); tn.textContent = "NOTA";
+    mk("rect", { x: MEDIDOR - 40, y: 290, width: 80, height: 180, fill: "#0b1f12", stroke: "#2fa85a", "stroke-width": 2 }, capas.nota);
+    barraNota = mk("rect", { x: MEDIDOR - 36, y: 466, width: 72, height: 0, fill: "#5dff8f" }, capas.nota);
+    igual = mk("text", { x: MEDIDOR, y: 530, "text-anchor": "middle", "font-family": "VT323", "font-size": 46, fill: "#ffb347", opacity: 0 }, capas.nota); igual.textContent = "SE QUEDA IGUAL";
+
     // meta (pista larga)
     capas.meta = mk("g", {}, svg);
     for (const px of [META - 140, META + 140]) mk("rect", { x: px - 12, y: 420, width: 24, height: S - 420, fill: "#3b3f36", stroke: "#11140f", "stroke-width": 4 }, capas.meta);
@@ -161,9 +169,9 @@ window.Lab = (() => {
     iniciarPolvo();
   }
 
-  const VITRINAS = [1830, 2090, 2350, 2610], LINEA = 7300, META = 10500;
+  const VITRINAS = [1830, 2090, 2350, 2610], LINEA = 7300, META = 10500, MEDIDOR = 7250;
   const capas = {}, vitrinas = [], fantasmas = [], bombillas = [];
-  let aguja, lineaTrazo, lineaTexto, p4;
+  let aguja, lineaTrazo, lineaTexto, p4, barraNota, igual;
 
   /* ---------- cámara ---------- */
   const cam = { x: 640, y: 540, z: 1, sx: 0, sy: 0, seguir: false };
@@ -195,6 +203,12 @@ window.Lab = (() => {
     gsap.to(t, { opacity: 0, delay: 1.4, duration: 0.6, onComplete: () => t.remove() });
   }
 
+  function rotulo(x, y, texto, color, tam = 44) {
+    const t = mk("text", { x, y, "text-anchor": "middle", "font-family": "VT323", "font-size": tam, fill: color, opacity: 0 }, capas.efectos);
+    t.textContent = texto;
+    return t;
+  }
+
   /* ---------- polvo en suspensión ---------- */
   const polvo = { offset: 0 };
   function iniciarPolvo() {
@@ -217,7 +231,7 @@ window.Lab = (() => {
   /* ---------- estado por defecto de todo lo que se anima ---------- */
   function reiniciar() {
     gsap.killTweensOf([p4.st, p4.st.ov, cam, aguja, lineaTrazo, lineaTexto, ...bombillas, ...vitrinas.flatMap(v => [v.luz, v.sombra]), ...fantasmas.flatMap(f => [f.st, f.st.ov])]);
-    Object.assign(p4.st, { x: 0, y: 0, rot: 0, px: 50, py: 220, dir: 1, libre: false, andar: 0, inclin: 0, cabeza: 0, visor: 1, luz: "#7dff9a", opacidad: 1, temblor: 0, dy: 0, wP: 0, wB: 0 });
+    Object.assign(p4.st, { x: 0, y: 0, rot: 0, px: 50, py: 220, dir: 1, libre: false, andar: 0, inclin: 0, cabeza: 0, visor: 1, visorMix: 0, luz: "#7dff9a", opacidad: 1, temblor: 0, dy: 0, wP: 0, wB: 0 });
     Object.assign(p4.st.ov, { hA: 0, kA: 0, hB: 0, kB: 0, sA: 0, eA: 0, sB: 0, eB: 0 });
     p4.reiniciarFase();
     Object.assign(cam, { y: 540, z: 1, sx: 0, sy: 0, seguir: false });
@@ -226,6 +240,8 @@ window.Lab = (() => {
     const largo = lineaTrazo.getTotalLength();
     gsap.set(lineaTrazo, { strokeDasharray: largo, strokeDashoffset: largo });
     gsap.set(lineaTexto, { opacity: 0 });
+    gsap.killTweensOf([capas.nota, barraNota, igual]);
+    gsap.set(capas.nota, { opacity: 0 }); gsap.set(barraNota, { attr: { y: 466, height: 0 }, fill: "#5dff8f" }); gsap.set(igual, { opacity: 0 });
     bombillas.forEach(b => b.setAttribute("fill", "#3a2a1a"));
     fantasmas.forEach(f => { f.raiz.style.display = "none"; Object.assign(f.st, { opacidad: 0, andar: 0, temblor: 0 }); f.reiniciarFase(); });
     capas.efectos.innerHTML = "";
@@ -394,18 +410,41 @@ window.Lab = (() => {
           tl.set(r.st, { luz: "#7dff9a" }, 2.2);
           return tl;
         },
-        repaso() {
+        graba() {
           const r = P(), tl = gsap.timeline();
-          tl.to(r.st, { dir: -1, duration: .4, ease: "power2.inOut" }, 0);
-          tl.to(r.st, { cabeza: -4, duration: .3 }, .4);
-          fantasmas.forEach((f, k) => fantasmaPaso(tl, f, 4600, 4960, .4 + k * .75, { op: .8 }));
+          const rec = rotulo(r.st.x + 30, 450, "● REC", "#ff4a3a", 50);
+          tl.to(rec, { opacity: 1, duration: .05 }, 0);
+          tl.to(rec, { opacity: .2, duration: .3, yoyo: true, repeat: 5 }, .1);
+          tl.add(R.andar(r, 5380, 2, { ease: "power1.inOut" }), 0);
+          tl.to(rec, { attr: { x: 5410 }, duration: 2, ease: "power1.inOut" }, 0);
+          tl.to(rec, { opacity: 0, duration: .3 }, 2.05);
+          tl.to(r.st, { dir: -1, duration: .35, ease: "power2.inOut" }, 2.1);
+          tl.add(R.andar(r, 4780, 2, {}), 2.45);
+          tl.to(r.st, { dir: 1, duration: .35, ease: "power2.inOut" }, 4.5);
           return tl;
         },
-        lejos() {
+        repasa() {
           const r = P(), tl = gsap.timeline();
-          fantasmas.forEach((f, k) => fantasmaPaso(tl, f, 4600, 4960 + k * 30, k * .6, { op: .75 - k * .22, temblor: k * 7, dur: 2 }));
-          tl.to(r.st, { cabeza: 10, duration: .5 }, 1.6);
-          tl.to(r.st, { dir: 1, cabeza: 0, duration: .45, ease: "power2.inOut" }, 3.4);
+          [0, 1, 2].forEach(k => {
+            const t0 = k * 2.1;
+            fantasmaPaso(tl, fantasmas[k], 5090, 5380, t0, { op: .75, dur: 1.9 });
+            const et = rotulo(5235, 430, `REPASO ${k + 1}`, "#7dffb0", 48);
+            tl.to(et, { opacity: 1, duration: .3 }, t0).to(et, { opacity: 0, duration: .3 }, t0 + 1.7);
+            tl.to(r.st, { visorMix: (k + 1) / 3, inclin: [3, -2, 4][k], duration: .7 }, t0 + 1.1);
+            tl.to(r.st, { cabeza: [6, -4, 8][k], duration: .5 }, t0 + .4);
+          });
+          tl.to(r.st, { inclin: 0, cabeza: 0, duration: .5 }, 6.4);
+          return tl;
+        },
+        compara() {
+          const r = P(), tl = gsap.timeline(), f = fantasmas[0];
+          tl.set(f.raiz, { display: "block" }, 0);
+          tl.set(f.st, { x: 5150, opacidad: 0, andar: 0, temblor: 0, visorMix: 0 }, 0);
+          tl.to(f.st, { opacidad: .7, duration: .5 }, 0);
+          const flecha = mk("path", { d: "M4850 520 H5080 M4866 506 L4850 520 L4866 534 M5064 506 L5080 520 L5064 534", stroke: "#ffb347", "stroke-width": 5, fill: "none", "stroke-dasharray": "14 10", opacity: 0 }, capas.efectos);
+          const pregunta = rotulo(4965, 470, "¿CUÁNTO HE CAMBIADO?", "#ffb347", 44);
+          tl.to([flecha, pregunta], { opacity: 1, duration: .5 }, .4);
+          tl.to(r.st, { cabeza: -5, duration: .4 }, .4);
           return tl;
         },
       },
@@ -420,19 +459,30 @@ window.Lab = (() => {
           const tl = gsap.timeline();
           tl.to(lineaTrazo, { strokeDashoffset: 0, duration: 1, ease: "power2.inOut" });
           tl.to(lineaTexto, { opacity: .9, duration: .5 }, "-=.2");
+          tl.to(capas.nota, { opacity: 1, duration: .5 }, .4);
           tl.to(P().st, { cabeza: 14, duration: .5 }, 0).to(P().st, { cabeza: 0, duration: .5 }, 1.1);
+          return tl;
+        },
+        sube() {
+          const r = P(), tl = gsap.timeline();
+          tl.add(R.andar(r, 7230, 2.4, { ease: "power1.inOut" }), 0);
+          tl.to(barraNota, { attr: { y: 296, height: 170 }, duration: 2.4, ease: "power1.inOut" }, 0);
           return tl;
         },
         cruza() {
           const r = P(), tl = gsap.timeline();
-          tl.add(R.andar(r, 7390, 2.8, { amp: .95, ease: "power2.out" }), 0);
-          tl.to(r.st, { cabeza: 16, duration: .6 }, 2.3);
+          tl.add(R.andar(r, 7440, 1.8, { amp: .9, ease: "power2.out" }), 0);
+          tl.to(igual, { opacity: 1, duration: .2 }, .5);
+          tl.to(igual, { opacity: .25, duration: .3, yoyo: true, repeat: 3 }, .7);
+          tl.to(barraNota, { fill: "#ffb347", duration: .2 }, .5);
+          tl.to(r.st, { cabeza: 12, duration: .5 }, 1.5);
           return tl;
         },
         atras() {
           const r = P(), tl = gsap.timeline();
-          tl.add(R.andar(r, 7170, 1.6, { amp: .7, ease: "power1.inOut" }), 0);
-          tl.to(r.st, { cabeza: 0, duration: .5 }, .2);
+          tl.add(R.andar(r, 7190, 1.6, { amp: .7, ease: "power1.inOut" }), 0);
+          tl.to(barraNota, { fill: "#5dff8f", duration: .3 }, .4);
+          tl.to(igual, { opacity: 0, duration: .3 }, .4);
           tl.to(r.st, { keyframes: [{ cabeza: 9, duration: .25 }, { cabeza: 0, duration: .25 }, { cabeza: 7, duration: .22 }, { cabeza: 0, duration: .3 }] }, 1.7);
           return tl;
         },

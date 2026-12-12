@@ -92,10 +92,14 @@ body.quieto #crt .banda { animation: none; }
 #crt .reflejo { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 55% 38% at 28% 16%, rgba(255, 255, 255, .07), transparent 60%); }
 #crt .destello { position: absolute; inset: 0; background: #dcffe8; opacity: 0; pointer-events: none; }
 
-#term .cab { display: flex; justify-content: space-between; color: var(--fosforo-bajo); font-size: 34px; border-bottom: 2px solid var(--fosforo-bajo); padding-bottom: 8px; margin-bottom: 26px; }
-#term h3 { font-weight: 400; font-size: 60px; line-height: 1; margin-bottom: 20px; }
+#term .cab { display: flex; justify-content: space-between; color: var(--fosforo-bajo); font-size: 34px; border-bottom: 2px solid var(--fosforo-bajo); padding-bottom: 8px; margin-bottom: 22px; }
+#term h3 { font-weight: 400; font-size: 60px; line-height: 1; margin-bottom: 6px; }
+#term .fila { display: grid; grid-template-columns: var(--col, 280px) 1fr; column-gap: 26px; margin-top: 24px; line-height: 1.15; }
+#term .fila > .k { color: var(--fosforo-bajo); min-width: 0; }
+#term .fila.dest > .k { color: var(--ambar); }
+#term .nota-pie { color: var(--fosforo-bajo); margin-top: 26px; }
 #term p { min-height: 1.12em; }
-#term .b { margin-top: 20px; }
+#term .b { margin-top: 14px; }
 #term .oculto { display: none !important; }
 #term .k { display: inline-block; min-width: 300px; color: var(--fosforo-bajo); }
 #term .inv { background: var(--fosforo); color: #04170b; text-shadow: none; padding: 0 10px; }
