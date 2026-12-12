@@ -118,7 +118,9 @@ body.quieto #crt .banda { animation: none; }
 #term svg text { fill: var(--fosforo); font-family: var(--f-term); }
 #term svg text.amb { fill: var(--ambar); }
 #term .proto { display: flex; gap: 30px; align-items: center; }
-#term .proto + .proto { margin-top: 6px; }
+#term .proto + .proto { margin-top: 22px; }
+#term .proto p { font-size: 42px; line-height: 1.15; }
+#term .proto p:first-child { font-size: 48px; }
 #term .proto svg { flex: none; width: 110px; height: 132px; overflow: visible; }
 #term .proto svg * { fill: none !important; stroke: var(--fosforo) !important; stroke-width: 3 !important; }
 #term .proto.actual svg * { stroke: var(--ambar) !important; }
@@ -133,7 +135,7 @@ body.quieto #crt .banda { animation: none; }
 #term .hueco video { width: 100%; height: 100%; object-fit: contain; }
 
 #term .consulta .q { font-size: 50px; margin: 6px 0 18px; }
-#term .ops { display: flex; gap: 30px; }
+#term .ops { display: flex; gap: 22px 30px; flex-wrap: wrap; }
 #term .ops button { font: inherit; font-size: 46px; color: var(--fosforo); background: transparent; border: 2px solid var(--fosforo-bajo); padding: 4px 24px; cursor: pointer; text-shadow: inherit; }
 #term .ops button:hover { background: rgba(93, 255, 143, .18); }
 #term .ops button.correcta { background: var(--fosforo); color: #04170b; text-shadow: none; }

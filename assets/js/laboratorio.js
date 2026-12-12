@@ -344,7 +344,7 @@ window.Lab = (() => {
         },
         puntos() {
           const r = P(), tl = gsap.timeline();
-          tl.call(() => flotar(r.st.x + 40, 470, "+ PUNTOS"), null, 0);
+          tl.call(() => flotar(r.st.x + 40, 470, "+10"), null, 0);
           tl.to(aguja, { rotation: 34, duration: 1.3, ease: "back.out(1.4)" }, .15);
           tl.to(r.st, { cabeza: -10, duration: .4 }, .3);
           tl.add(R.pose(r, { sA: -150, eA: -95 }, { dur: .5 }), 1.1);

@@ -190,19 +190,19 @@ Leer la página mientras se encienden las vitrinas. En la terminal siguiente se 
 <section class="escena" data-tipo="terminal" data-titulo="ARCHIVO · EXPERIMENTOS ANTERIORES">
   <div class="proto b" data-paso="0">
     <svg viewBox="0 0 200 300"><use href="#proto-r1"/></svg>
-    <div><p>R-1 · «REINFORCE»</p><p class="tenue">+ aprendía su política directamente</p><p class="alerta">− aprendía a trompicones</p></div>
+    <div><p>R-1 · «REINFORCE»</p><p class="tenue">+ prueba un intento entero y refuerza todo lo que hizo según los puntos</p><p class="alerta">− los puntos dependen mucho del azar: aprende a trompicones</p></div>
   </div>
   <div class="proto b" data-paso="1">
     <svg viewBox="0 0 200 300"><use href="#proto-ac2"/></svg>
-    <div><p>AC-2 · «ACTOR-CRÍTICO»</p><p class="tenue">+ un crítico le dice qué puede esperar</p><p class="alerta">− un cambio brusco lo echaba todo a perder</p></div>
+    <div><p>AC-2 · «ACTOR-CRÍTICO»</p><p class="tenue">+ un crítico predice los puntos normales y solo refuerza lo que los supera</p><p class="alerta">− si una actualización cambia demasiado, la política se hunde</p></div>
   </div>
   <div class="proto b" data-paso="2">
     <svg viewBox="0 0 200 300"><use href="#proto-tr3"/></svg>
-    <div><p>TR-3 · «TRPO»</p><p class="tenue">+ limitó cuánto podía cambiar cada vez</p><p class="alerta">− lento y complicado de calcular</p></div>
+    <div><p>TR-3 · «TRPO»</p><p class="tenue">+ antes de cambiar, comprueba que no se aleja demasiado de su versión anterior</p><p class="alerta">− esa comprobación es lenta y complicada de calcular</p></div>
   </div>
   <div class="proto actual b" data-paso="3">
     <svg viewBox="0 0 200 300"><use href="#proto-p4"/></svg>
-    <div><p>P-4 · «PPO» · SUJETO ACTUAL</p><p>+ el mismo límite, con un truco sencillo</p></div>
+    <div><p>P-4 · «PPO» · SUJETO ACTUAL</p><p>+ actor-crítico con el límite de TR-3, conseguido con un truco sencillo: recortar</p></div>
   </div>
   <aside class="notas">Presenta: [por asignar] · 1 min (un clic por prototipo)
 R-1, REINFORCE: el método más básico de gradiente de política. Aprende la política directamente, pero sus estimaciones tienen mucho ruido (varianza): aprende a trompicones.
@@ -217,11 +217,12 @@ Fuentes: «Métodos Aproximados Basados en Gradiente», diap. 157 (REINFORCE), 1
   <p class="dia">Día 3</p>
   <h2>¡Un zancadón de campeón!</h2>
   <div class="cuerpo">
-    <p>Hoy he dado un paso enorme<i data-cue="zancada" data-pausa="900"></i> ¡y me han dado 10 puntos!<i data-cue="puntos" data-pausa="1300"></i></p>
-    <p>Pero luego me he quedado pensando… desde ahí suelo sacar 15. ¿Fue <em>tan</em> buena idea?</p>
+    <p>Llevo dentro un crítico: una vocecita que, según en qué parte de la pista estoy, me dice cuántos puntos suelo sacar andando como siempre.</p>
+    <p>Aquí me dijo «15». Así que probé algo nuevo: un paso enorme…<i data-cue="zancada" data-pausa="900"></i> ¡y me dieron 10!<i data-cue="puntos" data-pausa="1300"></i></p>
+    <p>Vaya. ¿Fue <em>tan</em> buena idea?</p>
   </div>
   <aside class="notas">Presenta: [por asignar] · 30 s
-El marcador sube, pero se queda por debajo de la marca de «esperado». Así introducimos la ventaja: no importa solo cuántos puntos sacas, sino si son más o menos de lo normal.</aside>
+El crítico es la «vocecita»: según dónde está el robot, predice cuántos puntos suele sacar con su forma de andar habitual (15 en ese punto). El robot prueba una acción nueva, el zancadón, y saca 10. El marcador sube, pero se queda por debajo de la marca roja de «esperado». Así introducimos la ventaja: no importa solo cuántos puntos sacas, sino si son más o menos de lo que sueles sacar desde ahí.</aside>
 </section>
 
 <!-- 6 · TERMINAL: EXPERIMENTO 003 + PREGUNTA 1 -->
@@ -235,17 +236,17 @@ El marcador sube, pero se queda por debajo de la marca de «esperado». Así int
   </div>
   <div class="b consulta" data-paso="1" data-correcta="B">
     <p class="alerta">*** CONSULTA A LA SALA ***</p>
-    <p class="q">El zancadón le dio 10 puntos. Desde ahí suele sacar 15.<br>¿Qué ventaja tiene esa acción?</p>
-    <div class="ops"><button data-op="A">[A] POSITIVA</button><button data-op="B">[B] NEGATIVA</button></div>
+    <p class="q">En una zona muy difícil, el robot suele PERDER 50 puntos.<br>Hoy prueba otro movimiento y pierde solo 20. ¿Qué hará PPO con él?</p>
+    <div class="ops"><button data-op="A">[A] HACERLO MENOS: PERDIÓ PUNTOS</button><button data-op="B">[B] HACERLO MÁS A MENUDO</button></div>
     <p class="veredicto"></p>
     <div class="just" hidden>
-      <p>Sacó 5 puntos menos de lo que se esperaba: fue peor de lo normal.</p>
-      <p>Aunque haya ganado puntos, conviene dar ese zancadón menos a menudo.</p>
+      <p>Esperaba perder 50 y perdió 20: le fue mejor de lo normal (ventaja +30).</p>
+      <p>PPO refuerza lo que sale mejor de lo esperado, aunque haya perdido puntos.</p>
     </div>
   </div>
   <aside class="notas">Presenta: [por asignar] · 1,5 min
 Guion: «¿Una zancada que da puntos es buena? Depende de lo que esperábamos. Por eso PPO es un actor-crítico: el actor es la política, decide qué hacer; el crítico predice cuántos puntos se suelen sacar desde cada situación. La ventaja es la diferencia entre lo que pasó y lo que se esperaba. Si es positiva, ese movimiento se vuelve más probable; si es negativa, menos.»
-Clic: PREGUNTA A MANO ALZADA. Leerla, dejar votar y hacer clic en la opción más votada (o pulsar A/B). Respuesta: B, negativa (10 − 15 = −5).
+Clic: PREGUNTA A MANO ALZADA. Leerla, dejar votar y hacer clic en la opción más votada (o pulsar A/B). Respuesta: B. Es la trampa típica: el movimiento le hizo perder puntos, pero menos de lo que suele perder en esa zona, así que su ventaja es positiva (−20 − (−50) = +30) y PPO lo hará más a menudo. Lo que cuenta no es el signo de los puntos, sino la comparación con lo esperado.
 Si preguntan por la notación: ventaja Â = Q(s, a) − V(s). PPO la estima con GAE, que mezcla varios pasos para que tenga menos ruido (λ = 0,95 en el paper).
 Fuentes: «Métodos Aproximados Basados en Gradiente», diap. 162, 165 y 173; «Proximal Policy Optimization», §5 (ec. 10–12).</aside>
 </section>
@@ -338,8 +339,10 @@ La línea representa cuánto puede cambiar el robot en una actualización. El me
         <rect class="zona" x="420" y="50" width="270" height="170"/>
         <path class="eje" d="M20 220 H690 M20 220 V50"/>
         <path class="trazo" d="M20 220 L420 90 L690 90"/>
+        <circle cx="353" cy="112" r="9" fill="#5dff8f"/>
         <text x="28" y="72" font-size="28">NOTA</text>
-        <text x="240" y="254" font-size="30">igual</text><text x="388" y="254" font-size="30" class="amb">+20 %</text><text x="560" y="254" font-size="30">CAMBIO r →</text>
+        <text x="230" y="96" font-size="28">EMPUJA →</text>
+        <text x="300" y="254" font-size="30">igual</text><text x="408" y="254" font-size="30" class="amb">+20 %</text><text x="560" y="254" font-size="30">CAMBIO r →</text>
         <text x="440" y="150" font-size="32" class="amb">YA NO SUMA</text>
       </svg>
       <svg width="700" height="270" viewBox="0 0 700 270">
@@ -347,7 +350,10 @@ La línea representa cuánto puede cambiar el robot en una actualización. El me
         <rect class="zona" x="20" y="50" width="200" height="170"/>
         <path class="eje" d="M20 220 H690 M20 220 V50"/>
         <path class="trazo" d="M20 110 L220 110 L690 200"/>
-        <text x="188" y="254" font-size="30" class="amb">−20 %</text><text x="330" y="254" font-size="30">igual</text><text x="560" y="254" font-size="30">CAMBIO r →</text>
+        <circle cx="324" cy="130" r="9" fill="#5dff8f"/>
+        <text x="28" y="72" font-size="28">NOTA</text>
+        <text x="330" y="112" font-size="28">← EMPUJA</text>
+        <text x="188" y="254" font-size="30" class="amb">−20 %</text><text x="300" y="254" font-size="30">igual</text><text x="560" y="254" font-size="30">CAMBIO r →</text>
         <text x="30" y="180" font-size="32" class="amb">YA NO SUMA</text>
       </svg>
     </div>
@@ -364,7 +370,7 @@ La línea representa cuánto puede cambiar el robot en una actualización. El me
   </div>
   <aside class="notas">Presenta: [por asignar] · 2 min (pieza central)
 Guion: «Segunda pieza, la clave de PPO. El cambio r solo cuenta dentro de un margen, normalmente un 20 % arriba o abajo (ε = 0,2). Al aprender, el robot intenta subir una nota: r multiplicado por la ventaja. Fuera del margen, la nota se recorta: mejorar más ya no la sube.»
-Gráficas (Figura 1 del paper): si el movimiento fue mejor de lo normal, la nota sube al hacerlo más probable, pero a partir de +20 % es plana: ya no hay nada que ganar, así que el aprendizaje deja de empujar (técnicamente, el gradiente es cero). Si fue peor de lo normal, lo mismo hacia abajo a partir de −20 %.
+Gráficas (Figura 1 del paper). Cómo leerlas: el punto verde es el punto de partida (r = 1, el robot aún no ha cambiado ese movimiento). El aprendizaje siempre empuja hacia donde la nota sube. Si el movimiento fue mejor de lo normal, la nota sube al hacerlo más probable, pero a partir de +20 % es plana: ya no hay nada que ganar, así que el aprendizaje deja de empujar (técnicamente, el gradiente es cero). Si fue peor de lo normal, la nota sube hacia la izquierda (hacer ese movimiento menos probable), y a partir de −20 % se queda plana: ya lo ha reducido bastante en esta ronda. Hacia la derecha la línea baja y nunca se aplana: hacer más un movimiento malo siempre empeora la nota, y eso es lo que responde la pregunta.
 Clic: PREGUNTA A MANO ALZADA; clic en la opción más votada. Respuesta: B. PPO se queda con el mínimo entre la nota recortada y la sin recortar: los cambios que mejoran se recortan, pero los errores (cambios que empeoran la nota) se corrigen siempre. Por eso se dice que el objetivo recortado es pesimista (una cota inferior).
 Notación: L = media[ mín( r·Â , recorte(r, 1−ε, 1+ε)·Â ) ].
 Fuentes: «Métodos Aproximados Basados en Gradiente», diap. 172; «Proximal Policy Optimization», §3 (ec. 7, figuras 1 y 2); «Notebook métodos de aproximación de políticas (solución)»; «PPO Web Page» (ε suele ser 0,1 o 0,2).</aside>
