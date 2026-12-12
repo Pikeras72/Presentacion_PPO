@@ -3,479 +3,521 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Diario de un caminante · PPO · Aprendizaje por Refuerzo</title>
-<meta name="description" content="Presentación interactiva sobre Proximal Policy Optimization contada por un robot que aprende a andar. Máster en IA Aplicada, UC3M.">
-<link rel="preload" href="assets/fonts/fraunces-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/courier-prime-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<title>Diario de un caminante · PPO</title>
+<meta name="description" content="Presentación sobre Proximal Policy Optimization: el diario de un robot que aprende a andar y los registros del laboratorio que lo entrena.">
+<link rel="preload" href="assets/fonts/vt323-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/caveat-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/caveat-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/estilo.css">
 </head>
 <body>
-<div id="escenario" aria-live="polite">
-  <div id="cielo"><div id="sol"></div></div>
-  <div class="capa" id="nubes"></div>
-  <div class="capa" id="colinas-lejos"></div>
-  <div class="capa" id="colinas-cerca"></div>
 
-  <div id="mundo">
-    <svg id="suelo" aria-hidden="true"></svg>
-    <svg id="robot" aria-hidden="true" style="position:absolute; left:0; top:0; overflow:visible" width="1" height="1"></svg>
+<!-- Prototipos del archivo: se usan en el laboratorio y en la terminal -->
+<svg id="simbolos" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="proto-r1" viewBox="0 0 200 300">
+      <rect x="72" y="18" width="56" height="50" rx="4" fill="#7b5a3c" stroke="#3a2818" stroke-width="4"/>
+      <circle cx="100" cy="43" r="13" fill="#e8d27a" stroke="#3a2818" stroke-width="4"/>
+      <rect x="92" y="68" width="16" height="14" fill="#4a3422"/>
+      <rect x="50" y="82" width="100" height="108" rx="6" fill="#8a6644" stroke="#3a2818" stroke-width="4"/>
+      <circle cx="62" cy="94" r="4" fill="#3a2818"/><circle cx="138" cy="94" r="4" fill="#3a2818"/><circle cx="62" cy="178" r="4" fill="#3a2818"/><circle cx="138" cy="178" r="4" fill="#3a2818"/>
+      <rect x="28" y="88" width="20" height="92" rx="3" fill="#6d5034" stroke="#3a2818" stroke-width="4"/>
+      <rect x="152" y="88" width="20" height="92" rx="3" fill="#6d5034" stroke="#3a2818" stroke-width="4"/>
+      <rect x="66" y="190" width="24" height="98" fill="#6d5034" stroke="#3a2818" stroke-width="4"/>
+      <rect x="110" y="190" width="24" height="98" fill="#6d5034" stroke="#3a2818" stroke-width="4"/>
+      <rect x="58" y="286" width="40" height="12" fill="#3a2818"/><rect x="102" y="286" width="40" height="12" fill="#3a2818"/>
+    </symbol>
+    <symbol id="proto-ac2" viewBox="0 0 200 300">
+      <rect x="14" y="70" width="44" height="64" rx="6" fill="#55602f" stroke="#232912" stroke-width="4"/>
+      <circle cx="36" cy="102" r="13" fill="#c9d48a" stroke="#232912" stroke-width="4"/><line x1="36" y1="102" x2="44" y2="94" stroke="#232912" stroke-width="3"/>
+      <line x1="30" y1="70" x2="22" y2="40" stroke="#232912" stroke-width="4"/><circle cx="22" cy="38" r="5" fill="#e04a3a"/>
+      <path d="M68 70 Q70 22 104 20 Q138 22 140 70 Z" fill="#6d7a3d" stroke="#232912" stroke-width="4"/>
+      <rect x="92" y="40" width="40" height="12" rx="6" fill="#f3d36b"/>
+      <rect x="58" y="76" width="92" height="104" rx="16" fill="#6d7a3d" stroke="#232912" stroke-width="4"/>
+      <rect x="150" y="84" width="16" height="84" rx="8" fill="#55602f" stroke="#232912" stroke-width="4"/>
+      <rect x="72" y="180" width="20" height="54" rx="8" fill="#55602f" stroke="#232912" stroke-width="4"/><circle cx="82" cy="236" r="9" fill="#232912"/>
+      <rect x="74" y="236" width="16" height="52" rx="7" fill="#55602f" stroke="#232912" stroke-width="4"/>
+      <rect x="116" y="180" width="20" height="54" rx="8" fill="#55602f" stroke="#232912" stroke-width="4"/><circle cx="126" cy="236" r="9" fill="#232912"/>
+      <rect x="118" y="236" width="16" height="52" rx="7" fill="#55602f" stroke="#232912" stroke-width="4"/>
+      <rect x="66" y="286" width="36" height="12" rx="5" fill="#232912"/><rect x="110" y="286" width="36" height="12" rx="5" fill="#232912"/>
+    </symbol>
+    <symbol id="proto-tr3" viewBox="0 0 200 300">
+      <rect x="4" y="52" width="74" height="160" rx="8" fill="#4d5f6b" stroke="#1c252b" stroke-width="4"/>
+      <circle cx="41" cy="96" r="22" fill="#8ea2ad" stroke="#1c252b" stroke-width="4"/><circle cx="41" cy="96" r="6" fill="#1c252b"/>
+      <circle cx="41" cy="160" r="22" fill="#8ea2ad" stroke="#1c252b" stroke-width="4"/><circle cx="41" cy="160" r="6" fill="#1c252b"/>
+      <path d="M20 212 C 10 250, 30 270, 6 298 M44 212 C 40 250, 56 276, 40 298" fill="none" stroke="#1c252b" stroke-width="5"/>
+      <rect x="96" y="24" width="56" height="40" rx="6" fill="#62798a" stroke="#1c252b" stroke-width="4"/>
+      <rect x="120" y="36" width="28" height="10" rx="5" fill="#9fe0ff"/>
+      <rect x="78" y="66" width="96" height="124" rx="10" fill="#62798a" stroke="#1c252b" stroke-width="4"/>
+      <rect x="92" y="84" width="66" height="40" fill="#1c252b"/><path d="M96 110 l10 -14 l10 8 l12 -18 l12 10 l14 -6" fill="none" stroke="#9fe0ff" stroke-width="3"/>
+      <rect x="92" y="190" width="28" height="98" rx="8" fill="#4d5f6b" stroke="#1c252b" stroke-width="4"/>
+      <rect x="134" y="190" width="28" height="98" rx="8" fill="#4d5f6b" stroke="#1c252b" stroke-width="4"/>
+      <rect x="84" y="286" width="42" height="12" rx="5" fill="#1c252b"/><rect x="128" y="286" width="42" height="12" rx="5" fill="#1c252b"/>
+    </symbol>
+    <symbol id="proto-p4" viewBox="0 0 200 300">
+      <path d="M70 72 C 66 30, 86 14, 112 14 C 140 14, 152 34, 152 62 L 152 72 Z" fill="#7b8286" stroke="#2a2e30" stroke-width="4"/>
+      <rect x="118" y="38" width="32" height="13" rx="6" fill="#ffb347"/>
+      <path d="M66 176 C 62 140, 60 110, 72 88 C 82 74, 136 72, 146 88 C 158 110, 156 140, 152 176 Z" fill="#7b8286" stroke="#2a2e30" stroke-width="4"/>
+      <path d="M86 194 L 80 240 L 92 288 M 130 194 L 136 240 L 126 288" fill="none" stroke="#5e6569" stroke-width="18" stroke-linecap="round"/>
+      <rect x="70" y="286" width="44" height="12" rx="5" fill="#2a2e30"/><rect x="112" y="286" width="44" height="12" rx="5" fill="#2a2e30"/>
+    </symbol>
+  </defs>
+</svg>
 
-<!-- ============ 0 · PORTADA ============ -->
-<section class="parada" data-robot="1380" data-cam="0,0,1">
-  <div style="position:absolute; left:120px; top:200px; width:1100px" data-paso="0">
-    <p style="font-family:var(--f-mano); font-size:52px; color:var(--lapiz)">Aprendizaje por Refuerzo · proyecto final</p>
-    <h1 style="font-family:var(--f-titulo); font-weight:700; font-size:156px; line-height:.95; letter-spacing:-3px; margin-top:14px">Diario de un<br><em style="font-style:italic; font-weight:600; color:var(--robot-osc)">caminante</em></h1>
-    <p style="font-family:var(--f-diario); font-size:40px; margin-top:34px; color:var(--sepia)">PPO o el arte de no pasarse</p>
-    <p style="font-family:var(--f-mono); font-size:24px; margin-top:44px; color:var(--lab-tinta)">Álvaro Espinoza · Diego Ruiz Piqueras · Luis Manso Marugán</p>
-    <p style="font-family:var(--f-mono); font-size:21px; margin-top:10px; color:var(--lab-gris)">Máster en IA Aplicada · UC3M · 16 de diciembre de 2026</p>
-  </div>
-  <div class="anota" style="left:1170px; top:520px; width:200px; transform:rotate(-6deg)" data-paso="0">este soy yo<svg width="120" height="80" style="left:110px; top:30px"><path d="M4 6 C 50 10, 80 30, 104 66" fill="none" stroke="#3b2f2a" stroke-width="2.5" stroke-linecap="round"/><path d="M92 62 L105 68 L104 54" fill="none" stroke="#3b2f2a" stroke-width="2.5" stroke-linecap="round"/></svg></div>
-  <aside class="notas">Presenta: [por asignar] · 20 s
-Guion: «Os presentamos PPO, Proximal Policy Optimization, contado por él: un robot que aprende a andar. Él escribe un diario; nosotros, desde el laboratorio, explicamos qué le pasa por dentro.»
-Teclas: → o espacio avanza, ← retrocede, F pantalla completa, P abre esta vista, M pausa las animaciones de fondo.</aside>
-</section>
-
-<!-- ============ 1 · CÓMO APRENDE A ANDAR ============ -->
-<section class="parada" data-robot="400">
-  <div class="cap" data-paso="0"><p class="entrada">Entrada 1</p><h2>Me he caído. <em>Otra vez.</em></h2></div>
-  <div class="diario" style="left:120px; top:255px" data-paso="0">
-    <p class="fecha">querido diario:</p>
-    <p>Nadie me dice qué movimiento era el correcto. Solo sé que avanzar suma puntos y que caerme me quita cien.</p>
-  </div>
-  <div class="lab" style="left:790px; top:235px; width:1010px" data-paso="0">
-    <p class="etq">Laboratorio · qué ve, qué hace, qué recibe</p>
-    <div class="filas">
-      <div class="fila"><span class="k">ESTADO s</span><span class="v">24 números: inclinación, velocidades, contacto de las patas y lidar</span></div>
-      <div class="fila"><span class="k">ACCIÓN a</span><span class="v">Velocidad de 4 motores (caderas y rodillas), entre −1 y 1</span></div>
-      <div class="fila"><span class="k">REFUERZO</span><span class="v">Sube al avanzar; −100 si se cae</span></div>
-      <div class="fila"><span class="k">POLÍTICA π</span><span class="v"><b>La red que decide la acción en cada estado: π(a | s). Es lo que aprendemos.</b></span></div>
+<div id="escenario">
+  <div id="lab">
+    <svg id="mundo" aria-hidden="true"></svg>
+    <canvas id="polvo" width="1920" height="1080"></canvas>
+    <div id="vineta"></div>
+    <div id="pagina" aria-live="polite">
+      <svg viewBox="0 0 740 1020" width="740" height="1020" aria-hidden="true">
+        <defs>
+          <filter id="grano" x="0" y="0" width="100%" height="100%">
+            <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" seed="4" result="ruido"/>
+            <feColorMatrix in="ruido" type="matrix" values="0 0 0 0 .32  0 0 0 0 .22  0 0 0 0 .1  0 0 0 .32 0" result="motas"/>
+            <feComposite in="motas" in2="SourceGraphic" operator="in" result="motas2"/>
+            <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="motas2"/></feMerge>
+          </filter>
+          <radialGradient id="papel" cx="45%" cy="40%" r="75%">
+            <stop offset="0" stop-color="#efe2bf"/><stop offset=".65" stop-color="#e2cf9f"/><stop offset="1" stop-color="#b9955c"/>
+          </radialGradient>
+          <filter id="sombra-pagina" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="16"/></filter>
+          <radialGradient id="mancha" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stop-color="#8a5a24" stop-opacity=".22"/><stop offset=".7" stop-color="#8a5a24" stop-opacity=".08"/><stop offset="1" stop-color="#8a5a24" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <path id="sombra-borde" transform="translate(6 24)" fill="#000" opacity=".65" filter="url(#sombra-pagina)"/>
+        <path id="borde-pagina" fill="url(#papel)" filter="url(#grano)" stroke="#7b5a32" stroke-opacity=".55" stroke-width="3"/>
+        <ellipse cx="560" cy="860" rx="120" ry="80" fill="url(#mancha)"/>
+        <ellipse cx="150" cy="200" rx="70" ry="50" fill="url(#mancha)"/>
+        <circle cx="640" cy="130" r="38" fill="none" stroke="#8a5a24" stroke-opacity=".18" stroke-width="7"/>
+      </svg>
+      <div class="contenido"></div>
     </div>
-    <p data-paso="1" style="margin-top:18px; background:#fff; border:1.5px solid #c4d4ea; border-radius:8px; padding:14px 20px; font-size:25px"><b>¿Por qué no Q-learning?</b> Las acciones son continuas: hay infinitas y no podemos buscar la de mayor Q en cada paso. Por eso aprendemos π directamente: <b>gradiente de política</b>.</p>
-    <p class="fuente">«2. Introducción al Aprendizaje por Refuerzo», diap. 14 y 16 · «3. Procesos de Decisión de Markov», diap. 21 y 25 · «Métodos Aproximados Basados en Gradiente», diap. 153 · Gymnasium, BipedalWalker-v3</p>
   </div>
-  <div class="anota" style="left:560px; top:668px" data-paso="0">lidar</div>
-  <div class="anota" style="left:120px; top:800px; transform:rotate(-4deg)" data-paso="0">4 motores →</div>
-  <aside class="notas">Presenta: [por asignar] · 1 min
-Guion: «Este es nuestro caminante, el entorno BipedalWalker de Gymnasium. En cada instante ve un estado de 24 números: inclinación, velocidades, si las patas tocan el suelo y lo que mide un lidar. Decide una acción: la velocidad de sus cuatro motores, un número continuo entre −1 y 1. Y recibe un refuerzo: puntos por avanzar y −100 si se cae. Nadie le dice cuál era el movimiento correcto; solo recibe esa señal. Lo que aprendemos es la política, la red que decide la acción.»
-Clic: «¿Por qué no usamos Q-learning? Porque con acciones continuas hay infinitas y no podemos buscar la de mayor Q en cada paso. Los métodos de gradiente de política aprenden π directamente.» (Pregunta retórica: no se vota.)
-Fuentes: «2. Introducción al Aprendizaje por Refuerzo», diap. 14 y 16; «3. Procesos de Decisión de Markov», diap. 21 y 25; «Métodos Aproximados Basados en Gradiente», diap. 153; documentación de Gymnasium, BipedalWalker-v3 (externa).</aside>
-</section>
 
-<!-- ============ 2 · DE DÓNDE VENGO ============ -->
-<section class="parada" data-robot="400">
-  <div class="cap" data-paso="0"><p class="entrada">Entrada 2</p><h2>He conocido a <em>mis antepasados</em></h2></div>
-  <div class="diario d2" style="left:120px; top:255px" data-paso="0">
-    <p class="fecha">sobre mi familia</p>
-    <p>Cada uno arregló el problema que dejaba el anterior. Yo soy el último de la lista.</p>
-  </div>
-  <div class="lab" style="left:790px; top:235px; width:1010px" data-paso="0">
-    <p class="etq">Laboratorio · de REINFORCE a PPO</p>
-    <table class="t">
-      <tr><th style="width:27%">Método</th><th style="width:40%">Aporta</th><th>Deja pendiente</th></tr>
-      <tr><td class="k">REINFORCE</td><td>Aprender la política directamente, también con acciones continuas</td><td>Mucho ruido (varianza)</td></tr>
-      <tr><td class="k">Actor-crítico</td><td>Un crítico que estima la ventaja y reduce el ruido</td><td>Un paso de α grande puede hundirlo</td></tr>
-      <tr><td class="k">TRPO · 2015</td><td>Limita cuánto cambia la política (divergencia KL)</td><td>Complicado de calcular</td></tr>
-      <tr><td class="k marca">PPO · 2017</td><td class="marca">Un límite parecido, aproximado, con un simple recorte</td><td class="marca">Mucho más fácil de implementar</td></tr>
-    </table>
-    <p class="fuente">«Métodos Aproximados Basados en Gradiente», diap. 153, 157, 162, 165 y 167–169 · «Aproximaciones Basadas en Gradiente», diap. 138–140 · «Proximal Policy Optimization», §1</p>
-  </div>
-  <aside class="notas">Presenta: [por asignar] · 1 min
-Guion: «PPO no sale de la nada. REINFORCE aprende la política directamente, lo que sirve con acciones continuas, pero su estimación tiene mucho ruido. El actor-crítico añade un crítico que estima la ventaja y reduce el ruido, pero un paso de aprendizaje grande puede hundir la política. TRPO limita cuánto cambia la política entre actualizaciones, medido con la divergencia KL, pero es complicado de calcular. PPO consigue un efecto parecido con un recorte muy simple: es un límite aproximado, sin la garantía teórica de TRPO, pero mucho más fácil de implementar.»
-Una frase por fila; no entrar en fórmulas.
-Fuentes: «Métodos Aproximados Basados en Gradiente», diap. 153 (acciones continuas), 157 (REINFORCE), 162 (ventaja), 165 (actor-crítico) y 167–169 (TRPO); «Aproximaciones Basadas en Gradiente», diap. 138–140; «Proximal Policy Optimization», resumen y §1.</aside>
-</section>
-
-<!-- ============ 3 · LA VENTAJA ============ -->
-<section class="parada" data-robot="400">
-  <div class="cap" data-paso="0"><p class="entrada">Entrada 3</p><h2>¿Bien o mal? <em>Comparado con qué</em></h2></div>
-  <div class="diario" style="left:120px; top:255px" data-paso="0">
-    <p class="fecha">una duda</p>
-    <p>Hoy di un paso largo y sumé puntos. ¿Fue buena idea? Depende de lo que suelo sacar desde ahí.</p>
-  </div>
-  <div class="lab" style="left:790px; top:235px; width:1010px" data-paso="0">
-    <p class="etq">Laboratorio · la ventaja</p>
-    <div class="tarjetas">
-      <div class="tarjeta"><p class="etq">Crítico</p><p><b>V(s)</b>: cuánto refuerzo se espera desde este estado</p></div>
-      <div class="flecha">Â →</div>
-      <div class="tarjeta fuerte"><p class="etq">Actor</p><p><b>π(a | s)</b>: decide la acción y se corrige según la ventaja</p></div>
+  <div id="crt">
+    <div class="bisel"></div>
+    <div class="pantalla">
+      <div class="encendido"><div id="term"></div></div>
+      <div class="banda"></div><div class="scan"></div><div class="reflejo"></div><div class="destello"></div>
     </div>
-    <p style="margin-top:20px"><span class="formula">Â = Q(s, a) − V(s)</span></p>
-    <p style="margin-top:12px">Cuánto mejor que lo normal es esa acción en ese estado. Se estima con lo que pasó: <span class="mono" style="font-size:24px">refuerzo + γ·V(s′) − V(s)</span></p>
-    <div class="filas" style="margin-top:12px" data-paso="1">
-      <div class="fila"><span class="k">Â &gt; 0</span><span class="v">Mejor de lo normal: subir su probabilidad</span></div>
-      <div class="fila"><span class="k">Â &lt; 0</span><span class="v">Peor de lo normal: bajarla</span></div>
-      <div class="fila"><span class="k">GAE</span><span class="v">Mezcla estimaciones de varios pasos: menos ruido a cambio de algo de sesgo (λ = 0,95)</span></div>
-    </div>
-    <p class="fuente">«Métodos Aproximados Basados en Gradiente», diap. 162, 165 y 173 · «Proximal Policy Optimization», §5 (ec. 10–12) y Tabla 3</p>
-  </div>
-  <aside class="notas">Presenta: [por asignar] · 1 min
-Guion: «Antes de PPO, la señal con la que aprende. Es un actor-crítico: el crítico estima cuánto vale cada estado, V(s); el actor es la política. La ventaja dice cuánto mejor que lo normal fue una acción en ese estado. No la conocemos: la estimamos con lo que pasó, por ejemplo el refuerzo recibido más el valor del estado siguiente, menos el del actual.»
-Clic: «Si es positiva, subimos la probabilidad de esa acción; si es negativa, la bajamos. PPO la calcula con GAE, que mezcla varios pasos: menos ruido a cambio de algo de sesgo.»
-Ojo: aquí «refuerzo» no es el ratio r que aparece después. No entrar en la fórmula de GAE.
-Fuentes: «Métodos Aproximados Basados en Gradiente», diap. 162 (A = Q − V), 165 (actor-crítico) y 173 (ventaja en el pseudocódigo de PPO); «Proximal Policy Optimization», §5 (ec. 10–12) y Tabla 3 (λ = 0,95).</aside>
-</section>
-
-<!-- ============ 4 · EL BARRANCO ============ -->
-<section class="parada" data-robot="400" data-especial="barranco" data-cam-1="-380,190,1.32">
-  <div class="cap" data-paso="0"><p class="entrada">Entrada 4</p><h2>Me emocioné <em>y al barranco</em></h2></div>
-  <div class="diario d2" style="left:110px; top:255px; width:560px" data-paso="0">
-    <p class="fecha">mal día</p>
-    <p>Ya casi corría. Cambié demasiado de golpe y…</p>
-  </div>
-  <div class="lab" style="left:880px; top:235px; width:920px" data-paso="0">
-    <p class="etq">Laboratorio · el problema</p>
-    <p><b>Un paso demasiado grande y la política se hunde.</b> Los datos siguientes salen de esa política peor, así que puede no recuperarse.</p>
-    <p style="margin-top:16px; padding-left:20px; border-left:5px solid var(--robot); font-style:italic">«El valor de α es muy sensible y actualizaciones muy grandes llevan al colapso»</p>
-    <p class="fuente">«Métodos Aproximados Basados en Gradiente», diap. 167 · «Proximal Policy Optimization», §2.1 · «PPO Web Page»</p>
-  </div>
-  <figure class="hueco" style="left:880px; top:640px; width:920px; height:330px" data-paso="0" data-hasta="1" data-media="media/b1_sin_recorte.png">
-    <p class="etq">HUECO · CURVA B1</p>
-    <p class="desc">Entrenamiento sin recorte (ε = 10, 10 épocas): refuerzo medio por episodio</p>
-    <p class="arch">media/b1_sin_recorte.png</p>
-  </figure>
-  <div class="voto" style="left:880px; top:640px; width:920px" data-paso="2">
-    <p class="etq">✋ MANO ALZADA</p>
-    <p class="q">¿Lo arreglaríais bajando α, la tasa de aprendizaje?</p>
-    <div class="ops"><span class="op"><b>A</b>Sí, con eso basta</span><span class="op"><b>B</b>No basta</span></div>
-    <p class="r" data-paso="3">Guardad vuestra respuesta: volvemos a ella dentro de un rato.</p>
-  </div>
-  <aside class="notas">Presenta: [por asignar] · 1,5 min
-Guion: «Este es el problema que resuelve PPO. En los métodos de gradiente de política damos un paso de tamaño α. Si es demasiado grande, la política empeora; y como las siguientes trayectorias las genera esa política peor, el agente deja de ver situaciones útiles y puede no recuperarse. Las diapositivas de clase lo dicen así:» (leer la cita).
-Señalar la curva B1 sin recorte cuando esté.
-Clic: el robot cae (la cámara se acerca). «En aprendizaje por refuerzo, el barranco es la política: un cambio enorme de golpe.»
-Clic: PREGUNTA 1 a mano alzada. Contar manos. Clic: no se responde todavía; se responde en «¿No bastaba con dar pasos más cortos?».
-Fuentes: «Métodos Aproximados Basados en Gradiente», diap. 167; «Proximal Policy Optimization», §2.1 (actualizaciones destructivamente grandes); «Notebook métodos de aproximación de políticas (solución)», apartado de PPO («colapso catastrófico»); «PPO Web Page» (paso pequeño: lentísimo; grande: caídas catastróficas).</aside>
-</section>
-
-<!-- ============ 5 · REUTILIZAR ============ -->
-<section class="parada" data-robot="400" data-especial="reaparece">
-  <div class="cap" data-paso="0"><p class="entrada">Entrada 5 · empiezo de nuevo</p><h2>Mejora 1: <em>repasar mis recuerdos</em></h2></div>
-  <div class="diario" style="left:120px; top:255px" data-paso="0">
-    <p class="fecha">nuevo plan</p>
-    <p>Andar cuesta mucho. Ya no tiro lo que vivo: lo repaso varias veces antes de olvidarlo.</p>
-  </div>
-  <div class="lab" style="left:790px; top:235px; width:1010px" data-paso="0">
-    <p class="etq">Laboratorio · pieza 1 de PPO</p>
-    <p>Recoger trayectorias es caro: PPO usa cada lote varias veces, <b>K épocas</b>. Pero esos datos los recogió π antigua; el ratio r lo corrige al optimizar π nueva.</p>
-    <div style="display:flex; gap:28px; align-items:center; margin-top:16px">
-      <span class="formula"><i>r</i> = π<sub class="ac"><i>nueva</i></sub>(a | s) / π<sub class="ac"><i>antigua</i></sub>(a | s)</span>
-      <div style="font-size:22px; line-height:1.55"><b>r = 1</b> no ha cambiado<br><b>r &gt; 1</b> ahora la elige más<br><b>r &lt; 1</b> ahora la elige menos</div>
-    </div>
-    <p data-paso="1" style="margin-top:16px; background:var(--lab-tinta); color:#fff; border-radius:8px; padding:12px 18px; font-size:24px">Problema: si Â &gt; 0, maximizar r·Â empuja r sin límite. Hace falta la pieza 2.</p>
-    <p class="fuente">«Métodos Aproximados Basados en Gradiente», diap. 168 y 173 · «Proximal Policy Optimization», §3 (ec. 6) y §5 (Algoritmo 1)</p>
-  </div>
-  <figure class="hueco" style="left:790px; top:790px; width:1010px; height:230px" data-paso="0" data-media="media/b2_epocas.png">
-    <p class="etq">HUECO · CURVAS B2</p>
-    <p class="desc">1 época frente a 10 por lote, con recorte · eje X en pasos del entorno</p>
-    <p class="arch">media/b2_epocas.png</p>
-  </figure>
-  <aside class="notas">Presenta: [por asignar] · 1,5 min
-Guion: «Primera pieza de PPO. Poner al caminante a andar y recoger lo que pasa es lo más caro. Un gradiente de política normal usa cada lote una vez y lo tira; PPO lo reutiliza varias épocas. Pero esos datos los generó la política antigua y estamos optimizando la nueva: el ratio r, probabilidad con la nueva entre probabilidad con la antigua, reajusta cada muestra. Si vale 1, nada ha cambiado para esa acción; mayor que 1, la elige más; menor, menos.»
-Curva B2: comprobar con nuestros datos antes de afirmar que 10 épocas aprenden antes (eje X en pasos del entorno).
-Clic: «Problema: con ventaja positiva, el objetivo r·Â crece sin límite al subir r. El paper lo dice: sin restricción, esto lleva a actualizaciones excesivamente grandes.»
-Fuentes: «Métodos Aproximados Basados en Gradiente», diap. 168 (ratio r) y 173 (bucle de épocas); «Proximal Policy Optimization», §3 (ec. 6 y párrafo siguiente) y §5 (Algoritmo 1).</aside>
-</section>
-
-<!-- ============ 6 · EL RECORTE ============ -->
-<section class="parada" data-robot="400" data-especial="marca">
-  <div class="cap" data-paso="0"><p class="entrada">Entrada 6</p><h2>Mejora 2: <em>una marca en el suelo</em></h2></div>
-  <div class="diario d2" style="left:110px; top:255px; width:600px" data-paso="0" data-hasta="1">
-    <p class="fecha">la marca</p>
-    <p>Me han pintado una marca. Puedo moverme, pero pasada la marca nada me empuja a seguir.</p>
-  </div>
-  <div class="voto" style="left:90px; top:228px; width:650px; padding:26px 32px" data-paso="2">
-    <p class="etq">✋ MANO ALZADA</p>
-    <p class="q" style="font-size:33px; margin:10px 0 16px">Â &lt; 0 (acción mala), ε = 0,2, y aun así r = 1,4. ¿La recorta PPO?</p>
-    <div class="ops" data-paso="2" data-hasta="2" style="flex-direction:column; align-items:flex-start; gap:10px"><span class="op"><b>A</b>Sí: r se queda en 1,2</span><span class="op"><b>B</b>No: se corrige entero</span></div>
-    <p class="r" data-paso="3" style="margin-top:0; font-size:25px"><b>B.</b> El mín elige r·Â, el término sin recortar: el error se corrige con gradiente completo. PPO solo ignora los cambios que mejorarían demasiado L.</p>
-  </div>
-  <div class="lab" style="left:790px; top:235px; width:1010px" data-paso="0">
-    <p class="etq">Laboratorio · pieza 2: el recorte</p>
-    <p><span class="formula" style="font-size:30px">L = media[ mín( <i>r</i>·Â , <span class="ac">recorte(<i>r</i>, 1−ε, 1+ε)</span>·Â ) ]</span> <span class="mono" style="font-size:20px; margin-left:12px">ε = 0,2</span></p>
-    <div style="display:flex; gap:26px; margin-top:18px" data-paso="1">
-      <div style="flex:1">
-        <p style="font-size:22px"><b>Â &gt; 0: subir su probabilidad</b></p>
-        <svg width="460" height="190" viewBox="0 0 460 190" style="display:block; margin-top:6px" aria-label="Con ventaja positiva, L crece con r hasta 1 más épsilon y después queda plano">
-          <rect x="280" y="10" width="170" height="140" fill="#e8743b" fill-opacity=".14"/>
-          <line x1="36" y1="150" x2="450" y2="150" stroke="#17284a" stroke-width="2"/><line x1="36" y1="10" x2="36" y2="150" stroke="#17284a" stroke-width="2"/>
-          <line x1="280" y1="36" x2="280" y2="150" stroke="#b9521f" stroke-width="2" stroke-dasharray="6 6"/>
-          <polyline points="36,150 280,36 450,36" fill="none" stroke="#e8743b" stroke-width="6" stroke-linejoin="round"/>
-          <circle cx="240" cy="55" r="9" fill="#17284a"/>
-          <text x="236" y="176" font-family="Plex Mono" font-size="18" fill="#5d6b82">1</text><text x="266" y="176" font-family="Plex Mono" font-size="18" fill="#b9521f">1+ε</text><text x="436" y="176" font-family="Plex Mono" font-size="18" fill="#5d6b82">r</text>
-          <text x="300" y="80" font-family="Caveat" font-size="28" fill="#b9521f">ya no empuja</text>
-        </svg>
-      </div>
-      <div style="flex:1">
-        <p style="font-size:22px"><b>Â &lt; 0: bajarla</b></p>
-        <svg width="460" height="190" viewBox="0 0 460 190" style="display:block; margin-top:6px" aria-label="Con ventaja negativa, L es negativa: queda plana por debajo de 1 menos épsilon y baja a partir de ahí">
-          <text x="148" y="20" font-family="Plex Mono" font-size="18" fill="#b9521f">1−ε</text><text x="218" y="20" font-family="Plex Mono" font-size="18" fill="#5d6b82">1</text><text x="436" y="20" font-family="Plex Mono" font-size="18" fill="#5d6b82">r</text>
-          <rect x="36" y="30" width="140" height="150" fill="#e8743b" fill-opacity=".14"/>
-          <line x1="36" y1="30" x2="450" y2="30" stroke="#17284a" stroke-width="2"/><line x1="36" y1="30" x2="36" y2="180" stroke="#17284a" stroke-width="2"/>
-          <line x1="176" y1="30" x2="176" y2="84" stroke="#b9521f" stroke-width="2" stroke-dasharray="6 6"/>
-          <polyline points="36,84 176,84 450,172" fill="none" stroke="#e8743b" stroke-width="6" stroke-linejoin="round"/>
-          <circle cx="222" cy="99" r="9" fill="#17284a"/>
-          <text x="48" y="140" font-family="Caveat" font-size="28" fill="#b9521f">ya no empuja</text>
-        </svg>
-      </div>
-    </div>
-    <p class="fuente">«Métodos Aproximados Basados en Gradiente», diap. 172 · «Proximal Policy Optimization», §3 (ec. 7, figs. 1 y 2) · «Notebook métodos de aproximación de políticas (solución)» · «PPO Web Page»</p>
-  </div>
-  <aside class="notas">Presenta: [por asignar] · 2 min (pieza central)
-Guion: «Esta es la pieza central. PPO multiplica el ratio r por la ventaja, pero recorta r para que se quede entre 1−ε y 1+ε, con ε = 0,2 por defecto, y se queda con el mínimo entre la versión recortada y la original.»
-Clic (gráficas, Figura 1 del paper redibujada): «El punto negro es r = 1, donde empezamos. Si la acción fue buena, PPO sube su probabilidad, pero a partir de 1+ε la línea es plana: el gradiente es cero y esa muestra deja de empujar. Si fue mala, la baja, pero por debajo de 1−ε tampoco gana nada bajándola más.»
-Clic: PREGUNTA 2 a mano alzada. Dejar que voten, preguntar a alguien por qué. Clic para la respuesta: «Con Â negativa, 1,4·Â es más negativo que 1,2·Â, así que el mínimo elige el término sin recortar y el gradiente actúa entero: si una actualización empeoró una acción mala, PPO puede deshacerlo. Por eso el objetivo recortado es una cota inferior, pesimista, del objetivo sin recortar.»
-Fuentes: «Métodos Aproximados Basados en Gradiente», diap. 172 (PPO clipping); «Proximal Policy Optimization», §3 (ec. 7, figuras 1 y 2, cota inferior); «Notebook métodos de aproximación de políticas (solución)», apartado de PPO; «PPO Web Page» (ε suele ser 0,1 o 0,2).</aside>
-</section>
-
-<!-- ============ 7 · CON Y SIN MARCA ============ -->
-<section class="parada" data-robot="400" data-especial="marca">
-  <div class="cap" data-paso="0"><p class="entrada">Entrada 7</p><h2>Con marca <em>y sin marca</em></h2></div>
-  <div class="diario" style="left:120px; top:255px" data-paso="0">
-    <p class="fecha">experimento</p>
-    <p>Lo probé de las dos formas, con las mismas épocas. Estos son mis resultados.</p>
-  </div>
-  <figure class="hueco" style="left:790px; top:235px; width:1010px; height:470px" data-paso="0" data-media="media/b1_comparacion.png">
-    <p class="etq">HUECO · CURVAS B1</p>
-    <p class="desc">Refuerzo medio por episodio con recorte (ε = 0,2) y sin recorte (ε = 10), 10 épocas.<br>Debajo, KL aproximada y fracción de muestras fuera de [1−ε, 1+ε].</p>
-    <p class="arch">media/b1_comparacion.png</p>
-  </figure>
-  <div class="lab" style="left:790px; top:730px; width:1010px; padding:20px 30px" data-paso="0">
-    <p class="etq" style="margin-bottom:8px">Qué mirar</p>
-    <p style="font-size:24px">¿Se desploma la curva sin recorte? · ¿Cuánto se aleja cada actualización (KL)? · ¿Qué fracción de muestras sale de [1−ε, 1+ε]?</p>
-  </div>
-  <p class="params" style="left:790px; top:930px" data-paso="0">Semilla [__] · Pasos [__] · α [__] · Épocas 10 · Stable-Baselines3 [versión]</p>
-  <aside class="notas">Presenta: [por asignar] · 1 min
-Guion: «Lo comprobamos en el caminante: el mismo PPO, con 10 épocas, con recorte (ε = 0,2) y sin recorte (ε = 10, que en la práctica no recorta nada).»
-Describir SOLO lo que muestren nuestras curvas: no decir que la versión sin recorte se desploma si no ocurre. En el paper, la media sin recorte sale negativa sobre todo por un entorno (HalfCheetah); si en BipedalWalker no se desploma, se cuenta así.
-Stable-Baselines3 registra approx_kl y clip_fraction. Ojo: clip_fraction cuenta las muestras con |r − 1| &gt; ε, no las que el mínimo recorta de verdad; por eso decimos «fuera del intervalo».
-Completar la línea de parámetros.
-Fuentes: experimento B1 propio; «Proximal Policy Optimization», §6.1.</aside>
-</section>
-
-<!-- ============ 8 · ¿BASTABA CON BAJAR α? ============ -->
-<section class="parada" data-robot="1500" data-especial="marca">
-  <div class="cap" data-paso="0"><p class="entrada">Entrada 8 · pregunta que surgió en clase</p><h2>¿No bastaba con <em>pasos más cortos?</em></h2></div>
-  <div class="lab" style="left:120px; top:235px; width:1040px" data-paso="0">
-    <p class="etq">Laboratorio · bajar α frente a recortar</p>
-    <table class="t" style="font-size:22px">
-      <tr><th style="width:22%"></th><th style="width:39%">Bajar α</th><th>Recorte de PPO</th></tr>
-      <tr><td class="k">Qué limita</td><td>El paso en los pesos. El mismo paso puede cambiar mucho o casi nada la política</td><td>Cuánto cambia la probabilidad de cada acción (r)</td></tr>
-      <tr><td class="k">A quién</td><td>A todas las muestras por igual</td><td>Solo a las que se pasaron de ε en la dirección que premia Â</td></tr>
-      <tr><td class="k">Con 10 épocas</td><td>Avanza menos, pero sigue premiando alejarse. Un α seguro en todas partes aprende lento</td><td class="marca">Pasada la marca, esa muestra deja de empujar</td></tr>
-    </table>
-    <p style="margin-top:14px; font-size:23px">PPO no recorta el refuerzo ni el error: recorta el ratio r. Y no sustituye a α: el paper usa los dos (Adam, 3·10⁻⁴). Ajustar α según la KL queda por debajo de PPO en casi todos los entornos (§6.2).</p>
-    <figure class="hueco" style="position:relative; height:150px; margin-top:14px" data-media="media/b5_alfa.png">
-      <p class="etq">HUECO · CURVAS B5</p>
-      <p class="desc">Sin recorte con α diez veces menor, frente a PPO (ε = 0,2)</p>
-      <p class="arch">media/b5_alfa.png</p>
-    </figure>
-    <p class="fuente">«Métodos Aproximados Basados en Gradiente», diap. 167 · «Proximal Policy Optimization», §3, §6.1, §6.2 y Tabla 3 · «PPO Web Page»</p>
-  </div>
-  <div class="diario d2" style="left:1220px; top:255px; width:580px" data-paso="0">
-    <p class="fecha">me lo preguntaron</p>
-    <p>α es lo largo de mis pasos. La marca es otra cosa: me deja andar, pero pasada ella nada me empuja. No es una valla.</p>
-  </div>
-  <aside class="notas">Presenta: [por asignar] · 1,5 min
-Retomamos la pregunta que surgió en clase y que lanzamos a mano alzada en el barranco.
-Guion: «¿Recortar no es lo mismo que bajar α? No. α limita el tamaño del paso en los pesos, y el mismo paso puede cambiar muchísimo la política en una zona y casi nada en otra; por eso TRPO y PPO miden el cambio en la política, no en los pesos. El recorte limita cuánto cambia la probabilidad de cada acción, y solo deja de contar las muestras que se pasaron de ε en la dirección que premia la ventaja. Con 10 épocas, un α pequeño avanza menos, pero el objetivo sigue premiando alejarse; y un α seguro en todas partes aprende muy despacio. Con el recorte, pasada la marca, esa muestra deja de empujar. No es una valla: las demás muestras comparten los pesos y pueden arrastrarla; por eso vigilamos la KL.»
-Datos: sin recorte, con el mismo α, la puntuación normalizada es −0,39 frente a 0,82 con recorte (§6.1, Tabla 1); un gradiente de política que ajusta α según la KL queda por debajo de PPO en casi todos los entornos (§6.2, figura 3 y nota 3). Enseñar B5.
-Fuentes: «Métodos Aproximados Basados en Gradiente», diap. 167; «Proximal Policy Optimization», §2.1, §3, §6.1, §6.2 y Tabla 3; «PPO Web Page».</aside>
-</section>
-
-<!-- ============ 9 · ¿CUÁNTO MARGEN? ============ -->
-<section class="parada" data-robot="400">
-  <div class="cap" data-paso="0"><p class="entrada">Entrada 9</p><h2>¿A qué distancia <em>pinto la marca?</em></h2></div>
-  <div class="diario" style="left:120px; top:255px" data-paso="0">
-    <p class="fecha">tres pruebas</p>
-    <p>Probé tres distancias. Y una vez, sin marca. No volveré a hacerlo.</p>
-  </div>
-  <div class="lab" style="left:790px; top:235px; width:1010px" data-paso="0">
-    <p class="etq">Laboratorio · el valor de ε en el paper</p>
-    <p style="font-size:25px">0,2 ganó, <b>por poco</b>. Lo que de verdad marca la diferencia es recortar.</p>
-    <svg width="940" height="280" viewBox="0 0 940 280" style="display:block; margin-top:14px" aria-label="Puntuación media normalizada: sin recorte menos 0,39; épsilon 0,1: 0,76; 0,2: 0,82; 0,3: 0,70">
-      <g font-family="Plex Sans" font-size="24" fill="#17284a">
-        <text x="0" y="45">Sin recorte</text><text x="0" y="110">ε = 0,1</text><text x="0" y="175" font-weight="600">ε = 0,2</text><text x="0" y="240">ε = 0,3</text>
-      </g>
-      <line x1="390" y1="10" x2="390" y2="262" stroke="#17284a" stroke-width="2.5"/>
-      <rect x="253" y="22" width="137" height="34" fill="#5d6b82"/>
-      <rect x="390" y="87" width="266" height="34" fill="#b9c6da"/>
-      <rect x="390" y="152" width="287" height="34" fill="#e8743b"/>
-      <rect x="390" y="217" width="245" height="34" fill="#b9c6da"/>
-      <g font-family="Plex Mono" font-size="23" font-weight="600" fill="#17284a">
-        <text x="404" y="46">−0,39</text><text x="672" y="111">0,76</text><text x="693" y="176" fill="#b9521f">0,82</text><text x="651" y="241">0,70</text>
-      </g>
-    </svg>
-    <p class="mono" style="font-size:17px; color:var(--lab-gris); margin-top:6px">Media normalizada (0 = política aleatoria, 1 = mejor resultado) · 7 tareas MuJoCo × 3 semillas</p>
-    <p class="fuente">«Proximal Policy Optimization», §6.1 y Tabla 1 · «PPO Web Page» (ε suele ser 0,1 o 0,2)</p>
-  </div>
-  <figure class="hueco" style="left:790px; top:810px; width:1010px; height:200px" data-paso="0" data-media="media/b3_epsilon.png">
-    <p class="etq">HUECO · CURVAS B3</p>
-    <p class="desc">ε = 0,1 · 0,2 · 0,3 en BipedalWalker</p>
-    <p class="arch">media/b3_epsilon.png</p>
-  </figure>
-  <aside class="notas">Presenta: [por asignar] · 40 s (sin interacción)
-Guion: «ε decide cuánto puede alejarse r de 1 antes de que la muestra deje de contar. El paper probó 0,1, 0,2 y 0,3: ganó 0,2, pero por poco, 0,82 frente a 0,76 y 0,70. Lo importante es la primera barra: sin recorte, la media cae a −0,39, por debajo de una política aleatoria.»
-No dar una explicación causal de por qué gana 0,2: las diferencias son pequeñas (7 entornos × 3 semillas). La media negativa sin recorte se debe sobre todo a HalfCheetah.
-Después, nuestras curvas B3: decir si coinciden o no con el paper.
-Fuentes: «Proximal Policy Optimization», §6.1 y Tabla 1; «PPO Web Page».</aside>
-</section>
-
-<!-- ============ 10 · EL OBJETIVO COMPLETO ============ -->
-<section class="parada" data-robot="400">
-  <div class="cap" data-paso="0"><p class="entrada">Entrada 10</p><h2>Mi objetivo, <em>completo</em></h2></div>
-  <div class="diario d2" style="left:120px; top:255px" data-paso="0">
-    <p class="fecha">lista</p>
-    <p>Aprender sin pasarme. Que mi crítico acierte. Y, si hace falta, seguir probando cosas nuevas.</p>
-  </div>
-  <div class="lab" style="left:790px; top:235px; width:1010px" data-paso="0">
-    <p class="etq">Laboratorio · pieza 3: lo que optimiza PPO</p>
-    <div class="tarjetas">
-      <div class="tarjeta"><p class="etq">Recorte</p><p>Aprender sin pasarse</p></div>
-      <div class="flecha">− c₁·</div>
-      <div class="tarjeta"><p class="etq">Error del crítico</p><p>Que V(s) acierte</p></div>
-      <div class="flecha">+ c₂·</div>
-      <div class="tarjeta fuerte"><p class="etq">Entropía</p><p>Seguir probando acciones</p></div>
-    </div>
-    <div class="filas" style="margin-top:18px">
-      <div class="fila"><span class="k">c₁</span><span class="v">Solo hace falta si actor y crítico comparten red</span></div>
-      <div class="fila"><span class="k">c₂</span><span class="v">Opcional. En MuJoCo el paper usa c₂ = 0: la política gaussiana ya explora con su ruido. En Atari, c₂ = 0,01</span></div>
-    </div>
-    <p style="margin-top:12px; font-size:23px; color:var(--robot-osc)"><b>Ojo:</b> la ε de ε-greedy no es la ε del recorte.</p>
-    <p class="fuente">«Proximal Policy Optimization», §5 (ec. 9), §6.1 y Tabla 5 · «5. Aprendizaje por Refuerzo Libre de Modelo», diap. 56</p>
-  </div>
-  <figure class="hueco" style="left:120px; top:900px; width:520px; height:130px" data-paso="0" data-media="media/b4_entropia.png">
-    <p class="etq">HUECO · B4 (OPCIONAL)</p>
-    <p class="desc" style="font-size:20px">Entropía 0 frente a 0,01</p>
-  </figure>
-  <aside class="notas">Presenta: [por asignar] · 40 s (sin interacción)
-Guion: «Juntando todo, PPO optimiza tres términos: el objetivo recortado, el error del crítico para que V(s) sea buena, y un bonus de entropía. El error del crítico solo entra en la misma fórmula si actor y crítico comparten red. La entropía premia que la política siga repartiendo probabilidad entre acciones: es el dilema de exploración frente a explotación que vimos con ε-greedy y softmax. Pero es opcional: en MuJoCo el paper no la usa, porque la política gaussiana ya explora con su propio ruido; en Atari sí, con 0,01.»
-Aviso: la ε de ε-greedy no tiene nada que ver con la ε del recorte. Enseñar B4 solo si muestra una diferencia clara; si sale plano, decirlo: coincide con el paper.
-Fuentes: «Proximal Policy Optimization», §5 (ec. 9, redes compartidas), §6.1 (política gaussiana, sin entropía en MuJoCo) y Tabla 5 (c₂ = 0,01 en Atari); «5. Aprendizaje por Refuerzo Libre de Modelo», diap. 56.</aside>
-</section>
-
-<!-- ============ 11 · MI RUTINA ============ -->
-<section class="parada" data-robot="400">
-  <div class="cap" data-paso="0"><p class="entrada">Entrada 11</p><h2>Mi rutina, <em>cada día</em></h2></div>
-  <div class="diario" style="left:120px; top:255px" data-paso="0">
-    <p class="fecha">la rutina</p>
-    <p>Ando. Pienso qué salió mejor de lo normal. Repaso sin pasarme. Y vuelta a empezar.</p>
-  </div>
-  <div class="lab" style="left:790px; top:235px; width:1010px" data-paso="0">
-    <p class="etq">Laboratorio · el algoritmo completo</p>
-    <div class="filas">
-      <div class="fila"><span class="k" style="font-size:34px; width:60px; color:var(--robot-osc)">1</span><span class="v"><b>Recoger</b> N copias del entorno × T pasos con π antigua</span></div>
-      <div class="fila"><span class="k" style="font-size:34px; width:60px; color:var(--robot-osc)">2</span><span class="v"><b>Calcular las ventajas</b> Â con el crítico y GAE</span></div>
-      <div class="fila"><span class="k" style="font-size:34px; width:60px; color:var(--robot-osc)">3</span><span class="v"><b>Optimizar el objetivo recortado</b> K épocas por minilotes, con Adam</span></div>
-      <div class="fila"><span class="k" style="font-size:34px; width:60px; color:var(--robot-osc)">↻</span><span class="v">La política nueva pasa a ser la antigua, y se repite</span></div>
-    </div>
-    <table class="t" style="margin-top:16px; font-size:21px">
-      <tr><th>Parámetro</th><th>T</th><th>α (Adam)</th><th>K</th><th>Minilote</th><th>γ</th><th>λ</th><th>ε</th></tr>
-      <tr><td class="k">Paper</td><td>2048</td><td>3·10⁻⁴</td><td>10</td><td>64</td><td>0,99</td><td>0,95</td><td>0,2</td></tr>
-      <tr><td class="k">Nosotros</td><td>[__]</td><td>[__]</td><td>[__]</td><td>[__]</td><td>[__]</td><td>[__]</td><td>[__]</td></tr>
-    </table>
-    <p class="fuente">«Proximal Policy Optimization», §5 (Algoritmo 1), §6.2 y Tabla 3 (MuJoCo) · «Métodos Aproximados Basados en Gradiente», diap. 173</p>
-  </div>
-  <aside class="notas">Presenta: [por asignar] · 1 min
-Guion: «Todo junto, el algoritmo tiene tres pasos que se repiten: recoger N×T pasos con la política actual; calcular las ventajas con el crítico y GAE; y optimizar el objetivo recortado durante K épocas por minilotes con Adam. Después, la política nueva pasa a ser la antigua y se repite.»
-Tabla: los valores del paper para MuJoCo y los nuestros (completar).
-Fuentes: «Proximal Policy Optimization», §5 (Algoritmo 1) y Tabla 3; «Métodos Aproximados Basados en Gradiente», diap. 173 (pseudocódigo).</aside>
-</section>
-
-<!-- ============ 12 · ASÍ ANDO HOY ============ -->
-<section class="parada" data-robot="1650">
-  <div class="cap" data-paso="0"><p class="entrada">Entrada 12</p><h2>Así ando <em>hoy</em></h2></div>
-  <figure class="hueco" style="left:120px; top:235px; width:1300px; height:731px" data-paso="0" data-media="media/final.mp4" data-tipo="video">
-    <p class="etq">HUECO · VÍDEO FINAL</p>
-    <p class="desc">Grabación real del caminante entrenado con PPO (B1, ε = 0,2)</p>
-    <p class="arch">media/final.mp4</p>
-  </figure>
-  <div class="diario d2" style="left:1460px; top:255px; width:380px; padding-right:28px" data-paso="0">
-    <p class="fecha">por fin</p>
-    <p>Esta vez es de verdad: grabado.</p>
-  </div>
-  <p class="params" style="left:120px; top:985px" data-paso="0">Refuerzo medio en evaluación [__] ± [__] · [__] semillas · umbral de «resuelto» en Gymnasium: 300</p>
-  <aside class="notas">Presenta: [por asignar] · 40 s
-Guion: «Hasta ahora era nuestro robot dibujado. Esta es la grabación real de nuestro mejor agente, entrenado con PPO.» Dar el refuerzo medio en evaluación.
-No decir que «resuelve» el entorno si no llega a 300 puntos (umbral de Gymnasium).
-Fuentes: experimento B1 propio; documentación de Gymnasium, BipedalWalker-v3.</aside>
-</section>
-
-<!-- ============ 13 · LO QUE VINO DESPUÉS ============ -->
-<section class="parada" data-robot="400">
-  <div class="cap" data-paso="0"><p class="entrada">Entrada 13</p><h2>Lo que vino <em>después</em></h2></div>
-  <div class="diario" style="left:120px; top:255px" data-paso="0">
-    <p class="fecha">no me lo creo</p>
-    <p>Mi método también sirve para entrenar asistentes que hablan.</p>
-  </div>
-  <div class="lab" style="left:790px; top:235px; width:1010px" data-paso="0">
-    <p class="etq">Laboratorio · PPO hoy</p>
-    <div class="filas">
-      <div class="fila"><span class="k">2015</span><span class="v"><b>TRPO</b>: limita el cambio de la política con la divergencia KL</span></div>
-      <div class="fila"><span class="k ac">2017</span><span class="v"><b>PPO</b>: el recorte. OpenAI lo adopta como su algoritmo por defecto</span></div>
-      <div class="fila"><span class="k">2022</span><span class="v"><b>RLHF con PPO</b>: entrena asistentes conversacionales con preferencias humanas</span></div>
-      <div class="fila"><span class="k">2024</span><span class="v"><b>GRPO</b>: variante de PPO sin crítico, para modelos de lenguaje. Os lo cuenta el siguiente grupo</span></div>
-    </div>
-    <p style="margin-top:14px; font-size:23px"><b>Variante con penalización KL</b> (β que se ajusta solo): en el paper, peor que el recorte, como mucho 0,74 frente a 0,82.</p>
-    <p class="fuente">«PPO Web Page» · «Métodos Aproximados Basados en Gradiente», diap. 171 · «Proximal Policy Optimization», §4 y Tabla 1 · «Temas Avanzados de Aprendizaje por Refuerzo», diap. 82–83 · «Training a Helpful and Harmless Assistant with Human Feedback», §4.1 · DeepSeekMath (Shao et al., 2024), §4.1</p>
-  </div>
-  <aside class="notas">Presenta: [por asignar] · 40 s
-Guion: «Dónde está PPO hoy. Nació en 2017 como una versión más sencilla de TRPO y OpenAI lo adoptó como su algoritmo por defecto. En 2022 se usó para entrenar asistentes conversacionales con RLHF, aprendizaje por refuerzo a partir de preferencias humanas. Y en 2024 aparece GRPO, una variante sin crítico para modelos de lenguaje; de eso os habla el siguiente grupo.»
-Mencionar la variante del paper con penalización KL: funcionó peor que el recorte (mejor media 0,74 frente a 0,82).
-Fuentes: «PPO Web Page»; «Métodos Aproximados Basados en Gradiente», diap. 171; «Proximal Policy Optimization», §4 y Tabla 1; «Temas Avanzados de Aprendizaje por Refuerzo», diap. 82 y 83; «Training a Helpful and Harmless Assistant with Human Feedback», §4.1; DeepSeekMath (Shao et al., 2024, arXiv:2402.03300), §4.1 (externa).</aside>
-</section>
-
-<!-- ============ 14 · CIERRE ============ -->
-<section class="parada" data-robot="1500">
-  <div class="cap" data-paso="0"><p class="entrada">Última entrada</p><h2>Tres cosas <em>que he aprendido</em></h2></div>
-  <div class="diario" style="left:120px; top:240px; width:1120px; transform:rotate(-.6deg); padding:36px 44px 30px 76px" data-paso="0">
-    <p class="fecha">lo que me llevo</p>
-    <p style="font-size:33px; line-height:48px"><b style="color:var(--robot-osc)">1.</b> PPO es un actor-crítico que reutiliza cada lote varias veces.</p>
-    <p style="font-size:33px; line-height:48px; margin-top:12px"><b style="color:var(--robot-osc)">2.</b> Reutilizar sin control hunde la política: PPO recorta cuánto puede cambiar r.</p>
-    <p style="font-size:33px; line-height:48px; margin-top:12px"><b style="color:var(--robot-osc)">3.</b> Por eso es simple y estable: de robots simulados a asistentes que hablan.</p>
-  </div>
-  <p style="position:absolute; left:1330px; top:330px; font-family:var(--f-titulo); font-size:84px; font-weight:700; line-height:1" data-paso="0">¿Preguntas?</p>
-  <aside class="notas">Presenta: [por asignar] · 30 s + preguntas
-Guion: «Si os lleváis tres ideas, que sean estas.» Leerlas. Abrir turno de preguntas.
-Si preguntan por enero: entrenaremos PPO en Breakout desde píxeles (4 fotogramas en gris de 84×84 y una red convolucional).</aside>
-</section>
-
-<!-- ============ 15 · FUENTES ============ -->
-<section class="parada" data-robot="1650">
-  <div class="cap" data-paso="0"><p class="entrada">Bibliografía de mi diario</p><h2>Fuentes</h2></div>
-  <div class="lab" style="left:120px; top:235px; width:1000px" data-paso="0">
-    <p class="etq">Aula Global · Aprendizaje por Refuerzo</p>
-    <ul style="list-style:none; font-size:22px; line-height:1.5">
-      <li>«2. Introducción al Aprendizaje por Refuerzo»</li>
-      <li>«3. Procesos de Decisión de Markov»</li>
-      <li>«5. Aprendizaje por Refuerzo Libre de Modelo»</li>
-      <li>«Aproximaciones Basadas en Gradiente»</li>
-      <li>«Métodos Aproximados Basados en Gradiente»</li>
-      <li>«Notebook métodos de aproximación de políticas (solución)»</li>
-      <li>«Proximal Policy Optimization» (Schulman et al., 2017)</li>
-      <li>«PPO Web Page» (OpenAI, 2017)</li>
-      <li>«Temas Avanzados de Aprendizaje por Refuerzo»</li>
-      <li>«Training a Helpful and Harmless Assistant with Human Feedback» (Bai et al., 2022)</li>
-    </ul>
-  </div>
-  <div class="lab" style="left:1160px; top:235px; width:640px" data-paso="0">
-    <p class="etq">Externas</p>
-    <ul style="list-style:none; font-size:22px; line-height:1.5">
-      <li>Gymnasium, documentación de BipedalWalker-v3</li>
-      <li>Shao et al. (2024), DeepSeekMath, arXiv:2402.03300 (GRPO)</li>
-      <li>Stable-Baselines3, documentación</li>
-    </ul>
-    <p style="font-size:21px; margin-top:16px">El uso de IA en este trabajo se detalla en la memoria.</p>
-  </div>
-  <aside class="notas">Presenta: [por asignar]
-Lista completa de fuentes. Dejarla en pantalla durante las preguntas.</aside>
-</section>
-
+    <p class="placa">TERMINAL DE REGISTRO · LAB. DE LOCOMOCIÓN 7</p>
+    <span class="led"></span>
   </div>
 
+  <div id="negro"></div>
   <div id="progreso"></div>
   <p id="ayuda">→ avanzar · ← volver · F pantalla completa · P vista de ponente</p>
 </div>
 
-<script src="assets/js/mundo.js"></script>
+<!-- =====================================================================
+     GUION. Cada <section class="escena"> es una pantalla, en orden.
+     · data-tipo="terminal": registro del laboratorio. Los bloques con data-paso="n" aparecen en el clic n.
+     · data-tipo="diario": página del diario. <i data-cue="x"></i> lanza la animación x del robot al escribirse.
+     · <aside class="notas"> solo se ve en la vista de ponente (tecla P).
+     ===================================================================== -->
+<main id="guion">
+
+<!-- 0 · ARRANQUE -->
+<section class="escena" data-tipo="terminal" data-titulo="">
+  <div class="b" data-paso="0">
+    <p class="tenue">INICIANDO TERMINAL DE REGISTRO...</p>
+    <p class="tenue">&gt; CARGANDO REGISTROS DE EXPERIMENTOS ......... OK</p>
+    <p class="tenue">&gt; CARGANDO DIARIO DEL SUJETO P-4 .............. OK</p>
+    <p>&nbsp;</p>
+    <p class="grande">DIARIO DE UN</p>
+    <p class="grande">CAMINANTE</p>
+    <p class="medio alerta">PPO, o el arte de no pasarse</p>
+    <p>&nbsp;</p>
+    <p>ÁLVARO ESPINOZA · DIEGO RUIZ PIQUERAS · LUIS MANSO MARUGÁN</p>
+    <p class="tenue">APRENDIZAJE POR REFUERZO · MÁSTER EN IA APLICADA · UC3M · 16/12/2026</p>
+    <p>&nbsp;</p>
+    <p class="tenue">PULSE → PARA ABRIR EL DIARIO</p>
+  </div>
+  <aside class="notas">Presenta: [por asignar] · 20 s
+Guion: «Hoy os contamos PPO, Proximal Policy Optimization, a través de un experimento: un laboratorio intenta enseñar a andar a un robot. El robot escribe su diario; el laboratorio registra lo que ve. Vais a ir alternando entre las dos miradas.»
+Teclas: → avanza (si algo se está escribiendo, lo completa), ← vuelve, F pantalla completa, P esta vista, M pausa los efectos.</aside>
+</section>
+
+<!-- 1 · DIARIO: DÍA 1 -->
+<section class="escena" data-tipo="diario" data-anim="despertar">
+  <p class="dia">Día 1</p>
+  <h2>¡Por fin me encienden!</h2>
+  <div class="cuerpo">
+    <p>Hoy me han despertado.<i data-cue="pie"></i> Nadie me ha explicado cómo se anda: solo sé que avanzar me da puntos y caerme me los quita.</p>
+    <p>He dado mis primeros pasos…<i data-cue="pasos" data-pausa="1500"></i> y me he caído<i data-cue="caida" data-pausa="900"></i> <s>dos</s> <s>diez</s> muchísimas veces.</p>
+    <p>Mañana, más.</p>
+  </div>
+  <aside class="notas">Presenta: [por asignar] · 35 s
+Leer la página mientras el robot se despierta, da sus primeros pasos y se cae.
+Idea: aprendizaje por refuerzo. Nadie le dice cuál era el movimiento correcto; solo recibe una señal de premio o castigo y aprende por prueba y error.
+Fuentes (para nosotros): «2. Introducción al Aprendizaje por Refuerzo», diap. 14 y 16.</aside>
+</section>
+
+<!-- 2 · TERMINAL: EXPERIMENTO 001 -->
+<section class="escena" data-tipo="terminal" data-titulo="EXPERIMENTO 001 · PRESENTACIÓN DEL SUJETO">
+  <div class="b" data-paso="0">
+    <p><span class="k">SUJETO</span>P-4, robot bípedo de pruebas</p>
+    <p><span class="k">PERCIBE</span>su inclinación, su velocidad, si pisa el suelo</p>
+    <p><span class="k"></span>y un láser que mide el terreno que tiene delante</p>
+    <p><span class="k">ACTÚA</span>moviendo 4 motores: caderas y rodillas</p>
+    <p><span class="k">RECIBE</span>premio por avanzar · castigo fuerte si se cae</p>
+    <p>&nbsp;</p>
+    <p class="alerta">NADIE LE DICE CUÁL ERA EL MOVIMIENTO CORRECTO.</p>
+  </div>
+  <div class="b" data-paso="1">
+    <p><span class="inv">OBJETIVO</span> aprender una POLÍTICA π:</p>
+    <p>la regla que decide qué hacer en cada situación.</p>
+    <p class="tenue">Sus movimientos son continuos: hay infinitas opciones y no puede</p>
+    <p class="tenue">probarlas todas para quedarse con la mejor. Por eso aprende</p>
+    <p class="tenue">la política directamente: GRADIENTE DE POLÍTICA.</p>
+  </div>
+  <aside class="notas">Presenta: [por asignar] · 1 min
+Guion: «Este es nuestro sujeto, el entorno BipedalWalker. Percibe su estado: inclinación, velocidades, contacto de las patas y un lidar. Actúa con cuatro motores, valores continuos. Recibe premio por avanzar y un castigo grande si se cae. Lo que aprendemos es la política: qué acción tomar en cada estado.»
+Clic: «¿Por qué no Q-learning? Con acciones continuas hay infinitas y no podemos buscar la de mayor Q en cada paso. Los métodos de gradiente de política aprenden π directamente.»
+Datos exactos por si preguntan: estado de 24 números, acciones en [−1, 1], −100 al caer, se considera resuelto con 300 puntos.
+Fuentes: «3. Procesos de Decisión de Markov», diap. 21 y 25; «Métodos Aproximados Basados en Gradiente», diap. 153; documentación de Gymnasium (BipedalWalker-v3).</aside>
+</section>
+
+<!-- 3 · DIARIO: DÍA 2 -->
+<section class="escena" data-tipo="diario" data-anim="archivo">
+  <p class="dia">Día 2</p>
+  <h2>¡He conocido a mis antepasados!</h2>
+  <div class="cuerpo">
+    <p>Hoy me han dejado entrar en el archivo. Ahí estaban los que lo intentaron antes que yo:<i data-cue="v1" data-pausa="900"></i> el viejo R-1,<i data-cue="v2" data-pausa="900"></i> AC-2<i data-cue="v3" data-pausa="900"></i> y el enorme TR-3.</p>
+    <p>Cada uno arregló algo del anterior. Y al final de la fila…<i data-cue="v4" data-pausa="1200"></i> una vitrina vacía con mi nombre.</p>
+    <p><em>No pienso acabar ahí dentro.</em></p>
+  </div>
+  <aside class="notas">Presenta: [por asignar] · 35 s
+Leer la página mientras se encienden las vitrinas. En la terminal siguiente se explica qué aportó cada prototipo: son los precedentes de PPO.</aside>
+</section>
+
+<!-- 4 · TERMINAL: ARCHIVO -->
+<section class="escena" data-tipo="terminal" data-titulo="ARCHIVO · EXPERIMENTOS ANTERIORES">
+  <div class="proto b" data-paso="0">
+    <svg viewBox="0 0 200 300"><use href="#proto-r1"/></svg>
+    <div><p>EXP. R-1 · «REINFORCE»</p><p class="tenue">+ Aprendía su política directamente.</p><p class="alerta">− Señales muy ruidosas: aprendía a trompicones.</p></div>
+  </div>
+  <div class="proto b" data-paso="1">
+    <svg viewBox="0 0 200 300"><use href="#proto-ac2"/></svg>
+    <div><p>EXP. AC-2 · «ACTOR-CRÍTICO»</p><p class="tenue">+ Un crítico le dice qué esperar: mucho menos ruido.</p><p class="alerta">− Un cambio demasiado grande lo echaba todo a perder.</p></div>
+  </div>
+  <div class="proto b" data-paso="2">
+    <svg viewBox="0 0 200 300"><use href="#proto-tr3"/></svg>
+    <div><p>EXP. TR-3 · «TRPO»</p><p class="tenue">+ Limitó cuánto podía cambiar en cada actualización.</p><p class="alerta">− Calcular ese límite era lento y complicado.</p></div>
+  </div>
+  <div class="proto actual b" data-paso="3">
+    <svg viewBox="0 0 200 300"><use href="#proto-p4"/></svg>
+    <div><p>EXP. P-4 · «PPO» · SUJETO ACTUAL</p><p>+ Un límite parecido, con un truco muy sencillo: un RECORTE.</p></div>
+  </div>
+  <aside class="notas">Presenta: [por asignar] · 1 min (un clic por prototipo)
+R-1, REINFORCE: aprende la política directamente, también con acciones continuas, pero su estimación tiene mucha varianza.
+AC-2, actor-crítico: el crítico estima la ventaja y reduce el ruido, pero un paso de aprendizaje grande puede hundir la política.
+TR-3, TRPO: limita cuánto cambia la política (divergencia KL), pero es complicado de calcular.
+P-4, PPO: consigue un límite parecido, aproximado y sin la garantía teórica de TRPO, con un recorte muy sencillo de implementar.
+Fuentes: «Métodos Aproximados Basados en Gradiente», diap. 157 (REINFORCE), 162–165 (ventaja y actor-crítico), 167–169 (TRPO); «Aproximaciones Basadas en Gradiente», diap. 138–140; «Proximal Policy Optimization», §1.</aside>
+</section>
+
+<!-- 5 · DIARIO: DÍA 3 -->
+<section class="escena" data-tipo="diario" data-anim="zancada">
+  <p class="dia">Día 3</p>
+  <h2>¡Un zancadón de campeón!</h2>
+  <div class="cuerpo">
+    <p>Hoy he dado un paso enorme<i data-cue="zancada" data-pausa="900"></i> ¡y me han dado puntos!<i data-cue="puntos" data-pausa="1300"></i></p>
+    <p>Pero luego me he quedado pensando: ¿eso es mucho? Desde donde estaba, a lo mejor lo normal era sacar <em>todavía más</em>.</p>
+  </div>
+  <aside class="notas">Presenta: [por asignar] · 30 s
+El marcador sube, pero se queda por debajo de lo esperado: así introducimos la ventaja (mejor o peor de lo normal).</aside>
+</section>
+
+<!-- 6 · TERMINAL: EXPERIMENTO 003 -->
+<section class="escena" data-tipo="terminal" data-titulo="EXPERIMENTO 003 · ¿MEJOR O PEOR DE LO ESPERADO?">
+  <div class="b" data-paso="0">
+    <p><span class="k">OBSERVACIÓN</span>zancada larga, premio obtenido.</p>
+    <p><span class="k">PREGUNTA</span>¿fue una buena decisión?</p>
+    <p>&nbsp;</p>
+    <p>El sujeto es un ACTOR-CRÍTICO:</p>
+    <p><span class="k">ACTOR</span>decide qué hacer (la política π)</p>
+    <p><span class="k">CRÍTICO</span>estima cuánto suele conseguir desde ahí: V(s)</p>
+  </div>
+  <div class="b" data-paso="1">
+    <p><span class="inv">VENTAJA</span> = lo que consiguió − lo que esperaba el crítico</p>
+    <p class="formula">Â = Q(s, a) − V(s)</p>
+    <p><span class="k">Â &gt; 0</span>mejor de lo normal → repetirlo más a menudo</p>
+    <p><span class="k">Â &lt; 0</span>peor de lo normal → hacerlo menos</p>
+    <p class="tenue">La ventaja se estima mezclando varios pasos (GAE): menos ruido.</p>
+  </div>
+  <aside class="notas">Presenta: [por asignar] · 1 min
+Guion: «¿Una zancada que da puntos es buena? Depende de lo que esperábamos desde ese estado. PPO es un actor-crítico: el crítico estima V(s), lo que se suele conseguir; la ventaja es lo obtenido menos lo esperado.»
+Clic: «Si es positiva, subimos la probabilidad de esa acción; si es negativa, la bajamos. PPO la estima con GAE, que mezcla varios pasos: menos ruido a cambio de algo de sesgo.» No entrar en la fórmula de GAE (λ = 0,95 en el paper).
+Fuentes: «Métodos Aproximados Basados en Gradiente», diap. 162, 165 y 173; «Proximal Policy Optimization», §5 (ec. 10–12).</aside>
+</section>
+
+<!-- 7 · DIARIO: DÍA 8 -->
+<section class="escena" data-tipo="diario" data-anim="caida">
+  <p class="dia">Día 8</p>
+  <h2>¡Ya corro! … ¡PUM!</h2>
+  <div class="cuerpo">
+    <p>Andaba firme, seguro,<i data-cue="rapido" data-pausa="300"></i> ¡casi corriendo!</p>
+    <p>Así que decidí cambiarlo todo de golpe para ir aún más rápido.<i data-cue="cambio" data-pausa="500"></i></p>
+    <p><span class="grande">Error.</span><i data-cue="suelo" data-pausa="1400"></i> Al suelo.</p>
+    <p>Y lo peor: ahora ni siquiera sé levantarme.</p>
+  </div>
+  <aside class="notas">Presenta: [por asignar] · 35 s
+El robot anda con paso firme, acelera, cambia demasiado de golpe y cae al suelo. Es el problema que resuelve PPO.</aside>
+</section>
+
+<!-- 8 · TERMINAL: EXPERIMENTO 008 + PREGUNTA 1 -->
+<section class="escena" data-tipo="terminal" data-titulo="EXPERIMENTO 008 · INCIDENCIA: CAÍDA">
+  <div class="b" data-paso="0">
+    <p><span class="k">OBSERVACIÓN</span>tras una actualización, el sujeto cambió</p>
+    <p><span class="k"></span>demasiado su forma de andar y cayó.</p>
+    <p><span class="k">DIAGNÓSTICO</span>un cambio demasiado grande empeora la política.</p>
+    <p><span class="k"></span>Y como lo siguiente que vive sale de esa política</p>
+    <p><span class="k"></span>peor, le cuesta recuperarse: <span class="alerta">COLAPSO</span>.</p>
+  </div>
+  <div class="b" data-paso="0" data-hasta="0">
+    <figure class="hueco" style="height:360px" data-media="media/b1_sin_recorte.png"><p>[ DATOS PENDIENTES · CURVA B1 ]</p><p>Entrenamiento sin recorte: refuerzo medio por episodio</p></figure>
+  </div>
+  <div class="b consulta" data-paso="1" data-correcta="B">
+    <p class="alerta">*** CONSULTA A LA SALA · PREGUNTA SURGIDA EN CLASE ***</p>
+    <p class="q">¿Bastaría con dar pasos de aprendizaje más pequeños (bajar α)?</p>
+    <div class="ops"><button data-op="A">[A] SÍ, CON ESO BASTA</button><button data-op="B">[B] NO, NO BASTA</button></div>
+    <p class="veredicto"></p>
+    <div class="just" hidden>
+      <p>α limita cuánto se mueven los pesos de la red, no cuánto cambia</p>
+      <p>el comportamiento: un mismo paso puede cambiarlo mucho o casi nada.</p>
+      <p>Y si lo bajamos tanto que sea seguro siempre, aprende lentísimo.</p>
+    </div>
+  </div>
+  <aside class="notas">Presenta: [por asignar] · 1,5 min
+Guion: «Este es el problema que resuelve PPO. Si un paso de aprendizaje es demasiado grande, la política empeora; y como los datos siguientes los genera esa política peor, puede no recuperarse.» Señalar la curva B1 sin recorte cuando esté.
+Clic: PREGUNTA 1 (la que surgió en clase). Dejar votar a mano alzada y hacer clic en la opción más votada (o pulsar A/B). Aparece si es correcta y por qué. Respuesta: B.
+Ampliación si hay tiempo: el recorte limita cuánto cambia la probabilidad de cada acción, y solo deja de contar las muestras que ya se pasaron; no es un tope duro (las demás muestras comparten pesos), por eso se vigila la KL. En el paper, ajustar α según la KL queda por debajo de PPO en casi todos los entornos (§6.2). Lo veremos con nuestros datos (B5) en los resultados.
+Fuentes: «Métodos Aproximados Basados en Gradiente», diap. 167 («el valor de α es muy sensible y actualizaciones muy grandes llevan al colapso»); «Proximal Policy Optimization», §2.1 y §6.2; «Notebook métodos de aproximación de políticas (solución)», apartado de PPO; «PPO Web Page».</aside>
+</section>
+
+<!-- 9 · DIARIO: DÍA 9 -->
+<section class="escena" data-tipo="diario" data-anim="repaso">
+  <p class="dia">Día 9</p>
+  <h2>¡Repasar es de sabios!</h2>
+  <div class="cuerpo">
+    <p>Me he levantado.<i data-cue="levanta" data-pausa="1500"></i> Y he descubierto algo: no tengo que vivirlo todo otra vez. Repaso lo que ya viví,<i data-cue="repaso" data-pausa="600"></i> una y otra vez.</p>
+    <p>Eso sí: cuanto más repaso,<i data-cue="lejos"></i> menos me parezco al robot que lo vivió.</p>
+  </div>
+  <aside class="notas">Presenta: [por asignar] · 30 s
+El robot se levanta y repasa sus recuerdos (los hologramas): eso son las épocas de PPO. La última frase prepara el riesgo: alejarse demasiado de la política que recogió los datos.</aside>
+</section>
+
+<!-- 10 · TERMINAL: EXPERIMENTO 009 -->
+<section class="escena" data-tipo="terminal" data-titulo="EXPERIMENTO 009 · REPASAR LA EXPERIENCIA">
+  <div class="b" data-paso="0">
+    <p><span class="k">OBSERVACIÓN</span>el sujeto reutiliza cada tanda de experiencias</p>
+    <p><span class="k"></span>varias veces (ÉPOCAS) en vez de tirarla.</p>
+    <p><span class="k">BENEFICIO</span>aprende más con menos pruebas.</p>
+    <p>&nbsp;</p>
+    <p>Pero esas experiencias las vivió su versión anterior.</p>
+    <p>Para tenerlo en cuenta, compara las dos versiones:</p>
+    <p class="formula">r = π nueva / π antigua</p>
+    <p class="tenue">r = 1: nada ha cambiado · r &gt; 1: ahora lo hace más · r &lt; 1: menos</p>
+  </div>
+  <div class="b" data-paso="1">
+    <p><span class="inv">RIESGO</span> si la acción fue buena, el sujeto querrá subir r</p>
+    <p>sin límite. Nada le frena… salvo que se lo pongamos.</p>
+    <figure class="hueco" style="height:220px; margin-top:20px" data-media="media/b2_epocas.png"><p>[ DATOS PENDIENTES · CURVAS B2 ]</p><p>1 época frente a 10 por tanda, con recorte</p></figure>
+  </div>
+  <aside class="notas">Presenta: [por asignar] · 1 min
+Guion: «Primera pieza de PPO: reutilizar. Recoger experiencias es lo más caro, así que PPO usa cada tanda varias épocas. Pero esos datos los generó la política antigua: el ratio r, probabilidad con la nueva entre probabilidad con la antigua, reajusta cada muestra.»
+Clic: «Con ventaja positiva, maximizar r·Â empuja r sin límite: sin restricción, las actualizaciones se vuelven enormes. Hace falta la segunda pieza.»
+Curva B2: eje X en pasos del entorno; comprobar con nuestros datos antes de afirmar que 10 épocas aprenden antes.
+Fuentes: «Métodos Aproximados Basados en Gradiente», diap. 168 y 173; «Proximal Policy Optimization», §3 (ec. 6) y §5 (Algoritmo 1).</aside>
+</section>
+
+<!-- 11 · DIARIO: DÍA 12 -->
+<section class="escena" data-tipo="diario" data-anim="linea">
+  <p class="dia">Día 12</p>
+  <h2>¡Me han pintado una línea!</h2>
+  <div class="cuerpo">
+    <p>Esta mañana había una línea en el suelo.<i data-cue="linea" data-pausa="900"></i></p>
+    <p>Puedo cruzarla:<i data-cue="cruza" data-pausa="1800"></i> nadie me lo impide. Pero al otro lado ya nada me empuja a seguir.<i data-cue="atras" data-pausa="600"></i></p>
+    <p>Me obliga a pensármelo antes de <em>pasarme</em>.</p>
+  </div>
+  <aside class="notas">Presenta: [por asignar] · 30 s
+La línea es el recorte: puede cruzarla, pero al otro lado ya no hay incentivo para seguir alejándose.</aside>
+</section>
+
+<!-- 12 · TERMINAL: EXPERIMENTO 012 (RECORTE) + PREGUNTA 2 -->
+<section class="escena" data-tipo="terminal" data-titulo="EXPERIMENTO 012 · LA LÍNEA (RECORTE)">
+  <div class="b" data-paso="0" data-hasta="0">
+    <p>PROTOCOLO: si r se sale del margen <span class="alerta">[1 − ε, 1 + ε]</span>, esa experiencia</p>
+    <p>deja de empujar. Margen habitual: <span class="alerta">ε = 0,2</span>.</p>
+  </div>
+  <div class="b" data-paso="0">
+    <div style="display:flex; gap:70px; margin-top:6px">
+      <svg width="700" height="260" viewBox="0 0 700 260">
+        <text x="0" y="28" font-size="34">ACCIÓN BUENA (Â &gt; 0): SUBIRLA</text>
+        <rect class="zona" x="420" y="50" width="270" height="170"/>
+        <path class="eje" d="M20 220 H690 M20 220 V50"/>
+        <path class="trazo" d="M20 220 L420 90 L690 90"/>
+        <text x="300" y="254" font-size="30">1</text><text x="400" y="254" font-size="30" class="amb">1+ε</text><text x="670" y="254" font-size="30">r</text>
+        <text x="455" y="150" font-size="32" class="amb">YA NO EMPUJA</text>
+      </svg>
+      <svg width="700" height="260" viewBox="0 0 700 260">
+        <text x="0" y="28" font-size="34">ACCIÓN MALA (Â &lt; 0): BAJARLA</text>
+        <rect class="zona" x="20" y="50" width="200" height="170"/>
+        <path class="eje" d="M20 220 H690 M20 220 V50"/>
+        <path class="trazo" d="M20 110 L220 110 L690 200"/>
+        <text x="200" y="254" font-size="30" class="amb">1−ε</text><text x="300" y="254" font-size="30">1</text><text x="670" y="254" font-size="30">r</text>
+        <text x="34" y="175" font-size="32" class="amb">YA NO EMPUJA</text>
+      </svg>
+    </div>
+  </div>
+  <div class="b" data-paso="0" data-hasta="0">
+    <p class="tenue">REGLA DEL MÍNIMO: se recortan los cambios que mejorarían «demasiado».</p>
+    <p class="tenue">Los errores siempre se corrigen.</p>
+  </div>
+  <div class="b consulta" data-paso="1" data-correcta="B">
+    <p class="alerta">*** CONSULTA A LA SALA ***</p>
+    <p class="q">Una acción MALA se volvió MÁS probable (r = 1,4). ¿La recorta PPO?</p>
+    <div class="ops"><button data-op="A">[A] SÍ, SE QUEDA EN EL LÍMITE</button><button data-op="B">[B] NO, SE CORRIGE ENTERA</button></div>
+    <p class="veredicto"></p>
+    <div class="just" hidden>
+      <p>Con ventaja negativa, el mínimo elige el término sin recortar: el error</p>
+      <p>se corrige con toda su fuerza. Solo deja de empujar si el cambio ya le favorecía.</p>
+    </div>
+  </div>
+  <aside class="notas">Presenta: [por asignar] · 2 min (pieza central)
+Guion: «La segunda pieza, la central. PPO multiplica r por la ventaja, pero recorta r para que se quede entre 1−ε y 1+ε, normalmente ε = 0,2, y se queda con el mínimo entre la versión recortada y la original.» Fórmula, por si la piden: L = media[ mín( r·Â , recorte(r, 1−ε, 1+ε)·Â ) ].
+Gráficas (Figura 1 del paper): con acción buena sube hasta 1+ε y después es plana: gradiente cero, esa muestra deja de empujar. Con acción mala baja hasta 1−ε y tampoco gana nada bajándola más.
+Clic: PREGUNTA 2 a mano alzada; clic en la opción más votada. Respuesta: B. Con Â negativa, 1,4·Â es más negativo que 1,2·Â, así que el mínimo elige el término sin recortar y el gradiente actúa entero. Por eso el objetivo recortado es una cota inferior (pesimista) del objetivo sin recortar.
+Fuentes: «Métodos Aproximados Basados en Gradiente», diap. 172; «Proximal Policy Optimization», §3 (ec. 7, figuras 1 y 2); «Notebook métodos de aproximación de políticas (solución)»; «PPO Web Page» (ε suele ser 0,1 o 0,2).</aside>
+</section>
+
+<!-- 13 · TERMINAL: RESULTADOS -->
+<section class="escena" data-tipo="terminal" data-titulo="RESULTADOS · CON LÍNEA Y SIN LÍNEA">
+  <div class="b" data-paso="0" style="display:grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top:6px">
+    <figure class="hueco" style="height:300px" data-media="media/b1_comparacion.png"><p>[ DATOS PENDIENTES · CURVAS B1 ]</p><p>Con línea (ε = 0,2) y sin línea</p></figure>
+    <figure class="hueco" style="height:300px" data-media="media/b5_alfa.png"><p>[ DATOS PENDIENTES · CURVAS B5 ]</p><p>Sin línea, pero con pasos más cortos (α ÷ 10)</p></figure>
+  </div>
+  <div class="b" data-paso="1">
+    <figure class="hueco" style="height:220px" data-media="media/b3_epsilon.png"><p>[ DATOS PENDIENTES · CURVAS B3 ]</p><p>¿Dónde pintar la línea? ε = 0,1 · 0,2 · 0,3</p></figure>
+    <p class="tenue" style="margin-top:14px">En el estudio original, 0,2 fue la mejor opción, por poco. Sin línea, el rendimiento se hundía.</p>
+  </div>
+  <aside class="notas">Presenta: [por asignar] · 1,5 min
+Describir SOLO lo que muestren nuestras curvas; no afirmar que sin recorte se desploma si no ocurre. En el paper, la media sin recorte sale negativa sobre todo por un entorno (HalfCheetah).
+B1: con y sin recorte (ε = 10), 10 épocas. Si se incluyen KL aproximada y clip_fraction de Stable-Baselines3: clip_fraction cuenta las muestras con |r − 1| &gt; ε, no las que el mínimo recorta de verdad.
+B5: responde con datos a la pregunta 1 (bajar α).
+Clic, B3: en el paper, 0,82 con ε = 0,2 frente a 0,76 (0,1) y 0,70 (0,3); sin recorte, −0,39 (7 tareas × 3 semillas). No dar una explicación causal de por qué gana 0,2: las diferencias son pequeñas.
+Parámetros para la memoria: semilla [__], pasos [__], α [__], épocas 10, versión de Stable-Baselines3 [__].
+Fuentes: experimentos propios; «Proximal Policy Optimization», §6.1 y Tabla 1.</aside>
+</section>
+
+<!-- 14 · TERMINAL: PROTOCOLO COMPLETO -->
+<section class="escena" data-tipo="terminal" data-titulo="PROTOCOLO COMPLETO DE ENTRENAMIENTO">
+  <div class="b" data-paso="0">
+    <svg width="1600" height="330" viewBox="0 0 1600 330">
+      <rect class="trazo" x="10" y="30" width="420" height="120"/><text x="40" y="82" font-size="44">1. RECOGER</text><text x="40" y="124" font-size="32">con la versión actual</text>
+      <path class="trazo" d="M440 90 H560 M540 74 L562 90 L540 106"/>
+      <rect class="trazo" x="570" y="30" width="420" height="120"/><text x="600" y="82" font-size="44">2. EVALUAR</text><text x="600" y="124" font-size="32">cada acción: su ventaja</text>
+      <path class="trazo" d="M1000 90 H1120 M1100 74 L1122 90 L1100 106"/>
+      <rect class="trazo" x="1130" y="30" width="460" height="120"/><text x="1160" y="82" font-size="44">3. APRENDER</text><text x="1160" y="124" font-size="32">varias épocas, sin pasarse</text>
+      <path class="trazo" d="M1360 150 V250 H220 V160 M204 180 L220 158 L236 180"/>
+      <text x="560" y="300" font-size="40" class="amb">4. REPETIR: la versión nueva pasa a ser la antigua</text>
+    </svg>
+  </div>
+  <div class="b" data-paso="1">
+    <p><span class="inv">OBJETIVO</span> recorte − error del crítico + exploración (opcional)</p>
+    <p class="tenue">El crítico aprende a la vez que el actor. La exploración premia seguir probando</p>
+    <p class="tenue">acciones; con movimientos continuos suele bastar el propio ruido de la política.</p>
+    <p class="tenue">Ojo: la ε del recorte no tiene nada que ver con la de ε-greedy.</p>
+  </div>
+  <aside class="notas">Presenta: [por asignar] · 1 min
+Guion: «Todo junto: recoger N×T pasos con la política actual; calcular las ventajas con el crítico y GAE; optimizar el objetivo recortado durante K épocas por minilotes con Adam; y repetir, con la nueva como antigua.»
+Clic: «Lo que optimiza tiene tres términos: el recorte, el error del crítico (solo en la misma fórmula si comparten red) y un bonus de entropía opcional: en MuJoCo el paper no lo usa porque la política gaussiana ya explora con su ruido; en Atari usa 0,01.»
+Hiperparámetros del paper para MuJoCo, si preguntan: T 2048, Adam 3·10⁻⁴, 10 épocas, minilote 64, γ 0,99, λ 0,95, ε 0,2. Los nuestros: [__].
+Fuentes: «Proximal Policy Optimization», §5 (ec. 9, Algoritmo 1), §6.1, Tablas 3 y 5; «Métodos Aproximados Basados en Gradiente», diap. 173; «5. Aprendizaje por Refuerzo Libre de Modelo», diap. 56.</aside>
+</section>
+
+<!-- 15 · DIARIO: DÍA 40 -->
+<section class="escena" data-tipo="diario" data-anim="meta">
+  <p class="dia">Día 40</p>
+  <h2>¡LO HE CONSEGUIDO!</h2>
+  <div class="cuerpo">
+    <p>Hoy he cruzado la pista entera<i data-cue="recorrido"></i> sin caerme. Ni una sola vez.</p>
+    <p>Paso a paso, repasando lo vivido, sin pasarme de la línea.<i data-cue="meta" data-pausa="800"></i></p>
+    <p class="grande">Creo que esto es andar.</p>
+  </div>
+  <aside class="notas">Presenta: [por asignar] · 30 s
+El robot cruza la pista con paso seguro (la cámara le sigue) y llega a la meta. A continuación, la grabación real.</aside>
+</section>
+
+<!-- 16 · TERMINAL: GRABACIÓN REAL -->
+<section class="escena" data-tipo="terminal" data-titulo="GRABACIÓN · SUJETO P-4 ENTRENADO CON PPO">
+  <div class="b" data-paso="0">
+    <figure class="hueco" style="height:640px" data-media="media/final.mp4" data-tipo="video"><p>[ DATOS PENDIENTES · VÍDEO FINAL ]</p><p>Grabación real del mejor agente</p></figure>
+    <p style="margin-top:14px">RESULTADO EN EVALUACIÓN: <span class="alerta">[__]</span></p>
+  </div>
+  <aside class="notas">Presenta: [por asignar] · 40 s
+«Hasta ahora era nuestra recreación. Esta es la grabación real de nuestro mejor agente, entrenado con PPO.» Dar el refuerzo medio en evaluación. No decir que «resuelve» el entorno si no llega a 300 puntos (umbral de Gymnasium).</aside>
+</section>
+
+<!-- 17 · TERMINAL: LO QUE VINO DESPUÉS -->
+<section class="escena" data-tipo="terminal" data-titulo="ARCHIVO · LO QUE VINO DESPUÉS">
+  <div class="b" data-paso="0">
+    <p><span class="k">2015 · TRPO</span>limitar cuánto cambia la política (difícil de calcular)</p>
+    <p>&nbsp;</p>
+    <p><span class="k alerta">2017 · PPO</span>el recorte. OpenAI lo adopta como algoritmo por defecto.</p>
+    <p>&nbsp;</p>
+    <p><span class="k">2022 · RLHF</span>PPO entrena asistentes conversacionales a partir</p>
+    <p><span class="k"></span>de preferencias humanas.</p>
+    <p>&nbsp;</p>
+    <p><span class="k">2024 · GRPO</span>una variante de PPO sin crítico, para modelos de lenguaje.</p>
+    <p><span class="k"></span><span class="inv">EL SIGUIENTE GRUPO OS LO CUENTA</span></p>
+  </div>
+  <aside class="notas">Presenta: [por asignar] · 40 s
+«PPO nació en 2017 como una versión más sencilla de TRPO y OpenAI lo adoptó como su algoritmo por defecto. En 2022 se usó para entrenar asistentes conversacionales con RLHF. En 2024 aparece GRPO, una variante sin crítico para modelos de lenguaje; de eso os habla el siguiente grupo.»
+Si preguntan por la variante del paper con penalización KL (β adaptativo): funcionó peor que el recorte (mejor media 0,74 frente a 0,82).
+Fuentes: «PPO Web Page»; «Métodos Aproximados Basados en Gradiente», diap. 171; «Proximal Policy Optimization», §4 y Tabla 1; «Temas Avanzados de Aprendizaje por Refuerzo», diap. 82–83; «Training a Helpful and Harmless Assistant with Human Feedback», §4.1; DeepSeekMath (Shao et al., 2024), §4.1.</aside>
+</section>
+
+<!-- 18 · DIARIO: ÚLTIMA PÁGINA -->
+<section class="escena" data-tipo="diario" data-anim="escritorio">
+  <p class="dia">Última página</p>
+  <h2>Lo que me llevo</h2>
+  <div class="cuerpo">
+    <ol>
+      <li><b>1.</b> Aprendo de lo que vivo, y lo repaso varias veces.</li>
+      <li><b>2.</b> Si cambio demasiado de golpe, me caigo: por eso respeto la línea.</li>
+      <li><b>3.</b> Es tan sencillo que ahora lo usan hasta los asistentes que hablan.</li>
+    </ol>
+    <p class="grande" style="margin-top:26px">¿Preguntas?<i data-cue="mira"></i></p>
+  </div>
+  <aside class="notas">Presenta: [por asignar] · 30 s + preguntas
+Leer las tres ideas: PPO es un actor-crítico que reutiliza cada lote varias veces; reutilizar sin control hunde la política, así que PPO recorta cuánto puede cambiar r; por eso es simple y estable, de robots simulados a asistentes (RLHF). Abrir turno de preguntas.
+Si preguntan por enero: entrenaremos PPO en Breakout desde píxeles (4 fotogramas en gris de 84×84 y una red convolucional).</aside>
+</section>
+
+<!-- 19 · TERMINAL: CIERRE -->
+<section class="escena" data-tipo="terminal" data-titulo="FIN DEL REGISTRO">
+  <div class="b" data-paso="0">
+    <p class="medio">GRACIAS.</p>
+    <p>&nbsp;</p>
+    <p class="tenue">RECURSOS EXTERNOS</p>
+    <p>· Gymnasium: entorno BipedalWalker-v3</p>
+    <p>· Stable-Baselines3: implementación de PPO</p>
+    <p>· Shao et al. (2024), DeepSeekMath: GRPO</p>
+    <p>&nbsp;</p>
+    <p class="tenue">El uso de IA en este trabajo se detalla en la memoria.</p>
+  </div>
+  <aside class="notas">Dejar en pantalla durante las preguntas.</aside>
+</section>
+
+</main>
+
+<script src="assets/vendor/gsap.min.js"></script>
+<script src="assets/js/robot.js"></script>
+<script src="assets/js/laboratorio.js"></script>
+<script src="assets/js/presentacion.js"></script>
 </body>
 </html>
